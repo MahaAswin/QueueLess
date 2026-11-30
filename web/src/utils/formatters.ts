@@ -138,6 +138,13 @@ export const getOrderStatusMeta = (status: OrderStatus): OrderStatusMeta => {
         description: 'Your order was sent to the shop and is awaiting acceptance.',
         stepIndex: 0,
       };
+    case 'AWAITING_BROKERAGE':
+      return {
+        label: 'Awaiting Brokerage',
+        badgeVariant: 'warning',
+        description: 'Shop accepted order. Awaiting brokerage payment verification.',
+        stepIndex: 1,
+      };
     case 'CONFIRMED':
     case 'ACCEPTED':
       return {
@@ -164,7 +171,7 @@ export const getOrderStatusMeta = (status: OrderStatus): OrderStatusMeta => {
     case 'COMPLETED':
       return {
         label: 'Order Completed',
-        badgeVariant: 'neutral',
+        badgeVariant: 'success',
         description: 'Order was collected and verified at the counter.',
         stepIndex: 4,
       };

@@ -26,7 +26,7 @@ const getOrderStatusBadge = (status: OrderStatus) => {
     case 'REJECTED':
       return { label: 'Rejected', variant: 'error' as const };
     case 'CANCELLED':
-      return { label: 'Cancelled', variant: 'neutral' as const };
+      return { label: 'Cancelled', variant: 'error' as const };
     default:
       return { label: status, variant: 'neutral' as const };
   }

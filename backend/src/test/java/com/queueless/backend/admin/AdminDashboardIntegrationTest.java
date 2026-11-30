@@ -109,6 +109,9 @@ class AdminDashboardIntegrationTest {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
+    @Autowired
+    private com.queueless.backend.auth.JwtService jwtService;
+
     private final ObjectMapper objectMapper = new ObjectMapper().findAndRegisterModules();
     private MockMvc mockMvc;
 
@@ -152,40 +155,37 @@ class AdminDashboardIntegrationTest {
                 .password(passwordEncoder.encode("Password123!"))
                 .role(Role.ADMIN)
                 .accountStatus(AccountStatus.ACTIVE)
+                .emailVerified(true)
+                .emailVerifiedAt(java.time.Instant.now())
                 .build());
 
         // Customer User
-        customerToken = obtainToken(RegisterRequest.builder()
+        customerUser = userRepository.save(User.builder()
                 .fullName("Regular Customer")
                 .email("customer@example.com")
                 .phone("+11111111111")
-                .password("Password123!")
+                .password(passwordEncoder.encode("Password123!"))
                 .role(Role.CUSTOMER)
+                .accountStatus(AccountStatus.ACTIVE)
+                .emailVerified(true)
+                .emailVerifiedAt(java.time.Instant.now())
                 .build());
-        customerUser = userRepository.findByEmail("customer@example.com").orElseThrow();
 
         // Shop Owner User
-        shopOwnerToken = obtainToken(RegisterRequest.builder()
+        shopOwnerUser = userRepository.save(User.builder()
                 .fullName("Shop Owner")
                 .email("owner@example.com")
                 .phone("+22222222222")
-                .password("Password123!")
+                .password(passwordEncoder.encode("Password123!"))
                 .role(Role.SHOP_OWNER)
+                .accountStatus(AccountStatus.ACTIVE)
+                .emailVerified(true)
+                .emailVerifiedAt(java.time.Instant.now())
                 .build());
-        shopOwnerUser = userRepository.findByEmail("owner@example.com").orElseThrow();
 
-        // Admin Token via Login
-        MvcResult loginResult = mockMvc.perform(post("/api/auth/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(Map.of(
-                                "email", "admin@queueless.com",
-                                "password", "Password123!"
-                        ))))
-                .andExpect(status().isOk())
-                .andReturn();
-
-        Map<?, ?> loginResp = objectMapper.readValue(loginResult.getResponse().getContentAsString(), Map.class);
-        adminToken = (String) loginResp.get("accessToken");
+        adminToken = jwtService.generateAccessToken(adminUser);
+        customerToken = jwtService.generateAccessToken(customerUser);
+        shopOwnerToken = jwtService.generateAccessToken(shopOwnerUser);
 
         // Create Shop
         shop1 = shopRepository.save(Shop.builder()

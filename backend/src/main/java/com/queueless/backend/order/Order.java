@@ -1,5 +1,6 @@
 package com.queueless.backend.order;
 
+import com.queueless.backend.payment.PaymentRecordStatus;
 import com.queueless.backend.shop.Shop;
 import com.queueless.backend.user.User;
 import jakarta.persistence.CascadeType;
@@ -61,6 +62,26 @@ public class Order {
     @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal totalAmount;
 
+    @Builder.Default
+    @Column(name = "customer_brokerage_rate", nullable = false, precision = 5, scale = 2)
+    private BigDecimal customerBrokerageRate = new BigDecimal("0.50");
+
+    @Builder.Default
+    @Column(name = "customer_brokerage_amount", nullable = false, precision = 10, scale = 2)
+    private BigDecimal customerBrokerageAmount = BigDecimal.ZERO;
+
+    @Builder.Default
+    @Column(name = "shop_brokerage_rate", nullable = false, precision = 5, scale = 2)
+    private BigDecimal shopBrokerageRate = new BigDecimal("1.00");
+
+    @Builder.Default
+    @Column(name = "shop_brokerage_amount", nullable = false, precision = 10, scale = 2)
+    private BigDecimal shopBrokerageAmount = BigDecimal.ZERO;
+
+    @Builder.Default
+    @Column(name = "net_shop_earnings", nullable = false, precision = 10, scale = 2)
+    private BigDecimal netShopEarnings = BigDecimal.ZERO;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private OrderStatus status;
@@ -78,6 +99,58 @@ public class Order {
     @Column(name = "hidden_for_customer", nullable = false, columnDefinition = "BOOLEAN DEFAULT FALSE")
     @Builder.Default
     private boolean hiddenForCustomer = false;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "customer_brokerage_status")
+    @Builder.Default
+    private PaymentRecordStatus customerBrokerageStatus = PaymentRecordStatus.PENDING;
+
+    @Column(name = "customer_brokerage_paid_at")
+    private Instant customerBrokeragePaidAt;
+
+    @Column(name = "customer_brokerage_payment_id")
+    private String customerBrokeragePaymentId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "shop_brokerage_status")
+    @Builder.Default
+    private PaymentRecordStatus shopBrokerageStatus = PaymentRecordStatus.PENDING;
+
+    @Column(name = "shop_brokerage_paid_at")
+    private Instant shopBrokeragePaidAt;
+
+    @Column(name = "shop_brokerage_payment_id")
+    private String shopBrokeragePaymentId;
+
+    @Column(name = "details_unlocked_at")
+    private Instant detailsUnlockedAt;
+
+    @Column(name = "customer_cancellation_refund_amount", precision = 10, scale = 2)
+    @Builder.Default
+    private BigDecimal customerCancellationRefundAmount = BigDecimal.ZERO;
+
+    @Column(name = "customer_cancellation_refund_status")
+    @Builder.Default
+    private String customerCancellationRefundStatus = "NONE";
+
+    @Column(name = "customer_cancellation_refund_ref")
+    private String customerCancellationRefundRef;
+
+    @Column(name = "shop_cancellation_refund_amount", precision = 10, scale = 2)
+    @Builder.Default
+    private BigDecimal shopCancellationRefundAmount = BigDecimal.ZERO;
+
+    @Column(name = "shop_cancellation_refund_status")
+    @Builder.Default
+    private String shopCancellationRefundStatus = "NONE";
+
+    @Column(name = "shop_cancellation_refund_ref")
+    private String shopCancellationRefundRef;
+
+    public boolean isBrokerageFullyPaid() {
+        return customerBrokerageStatus == PaymentRecordStatus.SUCCESS &&
+               shopBrokerageStatus == PaymentRecordStatus.SUCCESS;
+    }
 
     @PrePersist
     protected void onCreate() {

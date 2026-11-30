@@ -9,11 +9,17 @@ import {
   RefreshCw,
   AlertCircle,
   Calendar,
+  ShieldAlert,
+  ShieldCheck,
+  Phone,
+  Mail,
 } from 'lucide-react';
 import { useShopOrderDetail } from './hooks/useShopOrderDetail';
 import { OrderTimeline } from '../customer/orders/OrderTimeline';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
+import { paymentApi } from '../../api/paymentApi';
+import { launchCashfreeCheckout } from '../../utils/cashfree';
 import {
   formatCurrency,
   formatOrderId,
@@ -42,6 +48,49 @@ export const ShopOrderDetailPage: React.FC = () => {
     handleMarkReady,
     refetch,
   } = useShopOrderDetail(id);
+
+  const [payingShopBrokerage, setPayingShopBrokerage] = React.useState(false);
+  const [shopBrokerageMessage, setShopBrokerageMessage] = React.useState<string | null>(null);
+
+  const handlePayShopBrokerage = async () => {
+    if (!order) return;
+    setPayingShopBrokerage(true);
+    setShopBrokerageMessage(null);
+    try {
+      // 1. Create or retrieve Cashfree payment session
+      const initRes = await paymentApi.initiateBrokeragePayment(order.id);
+
+      // 2. Open Cashfree Checkout popup modal
+      if (initRes.paymentSessionId) {
+        try {
+          const checkoutResult = await launchCashfreeCheckout(initRes.paymentSessionId, initRes.environment);
+          if (checkoutResult.error) {
+            console.warn('Cashfree checkout modal interaction:', checkoutResult.error);
+          }
+        } catch (checkoutErr) {
+          console.warn('Cashfree checkout popup notice:', checkoutErr);
+        }
+      }
+
+      // 3. Verify payment status on backend
+      const verifyRes = await paymentApi.verifyBrokeragePayment({
+        orderId: order.id,
+        gatewayOrderId: initRes.gatewayOrderId,
+      });
+
+      if (verifyRes.shopBrokerageStatus === 'SUCCESS') {
+        setShopBrokerageMessage('Shop brokerage paid successfully via Cashfree!');
+      } else {
+        setShopBrokerageMessage('Shop brokerage payment is pending. Please complete the Cashfree payment.');
+      }
+      await refetch();
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Failed to process shop brokerage payment';
+      setShopBrokerageMessage(msg);
+    } finally {
+      setPayingShopBrokerage(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -222,6 +271,75 @@ export const ShopOrderDetailPage: React.FC = () => {
         </div>
       )}
 
+      {/* Shop Brokerage Payment Banner */}
+      {(order.status === 'AWAITING_BROKERAGE' || (order.shopBrokerageStatus && order.shopBrokerageStatus !== 'SUCCESS')) && (
+        <div
+          className="card"
+          style={{
+            padding: '18px 22px',
+            backgroundColor: '#EFF6FF',
+            borderColor: '#3B82F6',
+            borderRadius: 'var(--radius-lg)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 12,
+            boxShadow: '0 4px 12px rgba(59, 130, 246, 0.12)',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 14, flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
+              <div
+                style={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: 'var(--radius-md)',
+                  backgroundColor: '#DBEAFE',
+                  color: '#1D4ED8',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0,
+                }}
+              >
+                <ShieldAlert size={22} />
+              </div>
+              <div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                  <h3 style={{ fontSize: 16, fontWeight: 800, color: '#1E3A8A', margin: 0 }}>
+                    Shop Brokerage Fee Required
+                  </h3>
+                  <Badge variant={order.shopBrokerageStatus === 'SUCCESS' ? 'success' : 'warning'}>
+                    {order.shopBrokerageStatus === 'SUCCESS' ? 'Shop Brokerage Paid' : 'Awaiting Shop Payment'}
+                  </Badge>
+                </div>
+                <p style={{ color: '#1E40AF', fontSize: 13.5, margin: '6px 0 0 0', lineHeight: 1.5 }}>
+                  Please complete the shop brokerage fee payment of{' '}
+                  <strong>{formatCurrency(order.shopBrokerageAmount || order.totalAmount * 0.01)}</strong> (1.00%) via Cashfree.
+                  Customer personal contact details will be automatically unlocked once both parties' brokerage payments are verified.
+                </p>
+                {shopBrokerageMessage && (
+                  <div style={{ marginTop: 8, fontSize: 13, fontWeight: 600, color: '#15803D' }}>
+                    {shopBrokerageMessage}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {order.shopBrokerageStatus !== 'SUCCESS' && (
+              <Button
+                variant="primary"
+                size="md"
+                isLoading={payingShopBrokerage}
+                onClick={handlePayShopBrokerage}
+                icon={<ShieldCheck size={16} />}
+              >
+                Pay Shop Brokerage {formatCurrency(order.shopBrokerageAmount || order.totalAmount * 0.01)}
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Progress Timeline Tracker */}
       <OrderTimeline status={order.status} updatedAt={order.updatedAt} />
 
@@ -320,15 +438,26 @@ export const ShopOrderDetailPage: React.FC = () => {
           <div className="card">
             <div
               style={{
-                fontSize: 11.5,
-                fontWeight: 700,
-                color: 'var(--color-primary-deep)',
-                letterSpacing: 0.6,
-                textTransform: 'uppercase',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
                 marginBottom: 12,
               }}
             >
-              CUSTOMER INFORMATION
+              <div
+                style={{
+                  fontSize: 11.5,
+                  fontWeight: 700,
+                  color: 'var(--color-primary-deep)',
+                  letterSpacing: 0.6,
+                  textTransform: 'uppercase',
+                }}
+              >
+                CUSTOMER INFORMATION
+              </div>
+              <Badge variant={order.detailsUnlocked ? 'success' : 'warning'}>
+                {order.detailsUnlocked ? 'Details Unlocked' : 'Protected'}
+              </Badge>
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -337,8 +466,8 @@ export const ShopOrderDetailPage: React.FC = () => {
                   width: 44,
                   height: 44,
                   borderRadius: 'var(--radius-full)',
-                  backgroundColor: 'var(--color-primary-subtle)',
-                  color: 'var(--color-primary-deep)',
+                  backgroundColor: order.detailsUnlocked ? 'var(--color-primary-subtle)' : '#F3F4F6',
+                  color: order.detailsUnlocked ? 'var(--color-primary-deep)' : '#6B7280',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -346,17 +475,59 @@ export const ShopOrderDetailPage: React.FC = () => {
                   fontSize: 16,
                 }}
               >
-                {order.customerName ? order.customerName.charAt(0).toUpperCase() : <User size={20} />}
+                {order.detailsUnlocked && order.customerName ? order.customerName.charAt(0).toUpperCase() : <User size={20} />}
               </div>
-              <div>
+              <div style={{ flex: 1 }}>
                 <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--color-text-main)' }}>
-                  {order.customerName || 'Customer'}
+                  {order.detailsUnlocked ? order.customerName : 'Protected Customer'}
                 </div>
                 <div style={{ fontSize: 12.5, color: 'var(--color-text-muted)', marginTop: 2 }}>
                   Customer ID: <code style={{ fontSize: 11 }}>{order.customerId || 'Registered User'}</code>
                 </div>
               </div>
             </div>
+
+            {order.detailsUnlocked ? (
+              <div
+                style={{
+                  marginTop: 16,
+                  paddingTop: 14,
+                  borderTop: '1px solid var(--color-border)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 8,
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13.5, color: 'var(--color-text-main)' }}>
+                  <Phone size={15} color="var(--color-primary-deep)" />
+                  <span>{order.customerPhone || 'Phone unavailable'}</span>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13.5, color: 'var(--color-text-main)' }}>
+                  <Mail size={15} color="var(--color-primary-deep)" />
+                  <span>{order.customerEmail || 'Email unavailable'}</span>
+                </div>
+              </div>
+            ) : (
+              <div
+                style={{
+                  marginTop: 14,
+                  padding: '10px 12px',
+                  backgroundColor: '#FEF3C7',
+                  borderRadius: 'var(--radius-md)',
+                  fontSize: 12.5,
+                  color: '#92400E',
+                  lineHeight: 1.4,
+                  display: 'flex',
+                  gap: 8,
+                  alignItems: 'flex-start',
+                }}
+              >
+                <ShieldAlert size={16} style={{ flexShrink: 0, marginTop: 1 }} />
+                <span>
+                  Customer phone and email are protected by QueueLess Privacy Shield. They will unlock automatically after both customer (0.5%) and shop (1%) brokerage payments are verified.
+                </span>
+              </div>
+            )}
           </div>
         </div>
 

@@ -73,11 +73,32 @@ public class Shop {
     @Column(nullable = false)
     private String city;
 
-    @Column(nullable = false)
+    @Column(nullable = true)
     private Double latitude;
 
-    @Column(nullable = false)
+    @Column(nullable = true)
     private Double longitude;
+
+    @Column(name = "owner_aadhaar_number")
+    private String ownerAadhaarNumber;
+
+    @Column(name = "owner_aadhaar_image_url", columnDefinition = "TEXT")
+    private String ownerAadhaarImageUrl;
+
+    @Column(name = "owner_pan_number")
+    private String ownerPanNumber;
+
+    @Column(name = "owner_pan_image_url", columnDefinition = "TEXT")
+    private String ownerPanImageUrl;
+
+    @Column(name = "owner_photo_url", columnDefinition = "TEXT")
+    private String ownerPhotoUrl;
+
+    @Column(name = "owner_name")
+    private String ownerName;
+
+    @Column(name = "email")
+    private String email;
 
     @Column(nullable = false)
     private LocalTime openingTime;
@@ -92,6 +113,10 @@ public class Shop {
     @Builder.Default
     @Column(nullable = false)
     private int validComplaintCount = 0;
+
+    @Builder.Default
+    @Column(name = "suspension_count", nullable = false, columnDefinition = "integer default 0")
+    private int suspensionCount = 0;
 
     @Column(nullable = false, updatable = false)
     private Instant createdAt;

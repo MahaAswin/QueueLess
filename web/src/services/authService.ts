@@ -1,5 +1,13 @@
 import { apiClient } from '../api/axiosClient';
-import type { AuthResponse, LoginPayload, RegisterPayload, User } from '../types/auth.types';
+import type {
+  AuthResponse,
+  LoginPayload,
+  RegisterPayload,
+  User,
+  VerifyOtpPayload,
+  ResendOtpPayload,
+  SendRegistrationOtpPayload,
+} from '../types/auth.types';
 import { tokenStorage } from '../utils/storage';
 
 export const authService = {
@@ -13,6 +21,28 @@ export const authService = {
       }
     }
     return data;
+  },
+
+  async verifyOtp(payload: VerifyOtpPayload): Promise<AuthResponse> {
+    const response = await apiClient.post<AuthResponse>('/api/auth/verify-otp', payload);
+    const data = response.data;
+    if (data.accessToken) {
+      tokenStorage.setTokens(data.accessToken, data.refreshToken);
+      if (data.user) {
+        tokenStorage.setUser(data.user);
+      }
+    }
+    return data;
+  },
+
+  async resendOtp(payload: ResendOtpPayload): Promise<AuthResponse> {
+    const response = await apiClient.post<AuthResponse>('/api/auth/resend-otp', payload);
+    return response.data;
+  },
+
+  async sendRegistrationOtp(payload: SendRegistrationOtpPayload): Promise<AuthResponse> {
+    const response = await apiClient.post<AuthResponse>('/api/auth/send-registration-otp', payload);
+    return response.data;
   },
 
   async register(payload: RegisterPayload): Promise<AuthResponse> {

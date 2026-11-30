@@ -20,6 +20,8 @@ import java.time.LocalTime;
 public class UpdateShopRequest {
 
     private String shopName;
+    private String ownerName;
+    private String email;
     private String description;
     private String imageUrl;
     private ShopCategory category;
@@ -38,6 +40,12 @@ public class UpdateShopRequest {
     @DecimalMax(value = "180.0", message = "Longitude must be less than or equal to 180.0")
     private Double longitude;
 
+    private String ownerAadhaarNumber;
+    private String ownerAadhaarImageUrl;
+    private String ownerPanNumber;
+    private String ownerPanImageUrl;
+    private String ownerPhotoUrl;
+
     @JsonFormat(pattern = "HH:mm[:ss]")
     private LocalTime openingTime;
 
@@ -45,4 +53,16 @@ public class UpdateShopRequest {
     private LocalTime closingTime;
 
     private ShopStatus status;
+
+    public void setPhone(String phone) {
+        this.phone = phone != null ? phone.replaceAll("[\\s\\-\\(\\)]", "") : null;
+    }
+
+    public void setOwnerAadhaarNumber(String ownerAadhaarNumber) {
+        this.ownerAadhaarNumber = ownerAadhaarNumber != null ? ownerAadhaarNumber.replaceAll("\\s+", "") : null;
+    }
+
+    public void setOwnerPanNumber(String ownerPanNumber) {
+        this.ownerPanNumber = ownerPanNumber != null ? ownerPanNumber.trim().toUpperCase() : null;
+    }
 }

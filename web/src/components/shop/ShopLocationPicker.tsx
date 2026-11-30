@@ -1,20 +1,27 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { Button } from '../ui/Button';
+import { reverseGeocodeAddress, type ReverseGeocodeResult } from '../../utils/geocoding';
 
 interface ShopLocationPickerProps {
   latitude?: number;
   longitude?: number;
   onChange: (lat: number, lng: number) => void;
+  onAddressResolved?: (result: ReverseGeocodeResult) => void;
+  autoReverseGeocodeOnDrag?: boolean;
   height?: number | string;
+  compact?: boolean;
 }
 
 export const ShopLocationPicker: React.FC<ShopLocationPickerProps> = ({
   latitude,
   longitude,
   onChange,
+  onAddressResolved,
+  autoReverseGeocodeOnDrag = false,
   height = 320,
+  compact = false,
 }) => {
   const defaultLat = latitude && !isNaN(latitude) ? latitude : 13.0827;
   const defaultLng = longitude && !isNaN(longitude) ? longitude : 80.2707;
@@ -33,17 +40,35 @@ export const ShopLocationPicker: React.FC<ShopLocationPickerProps> = ({
   const mapInstanceRef = useRef<L.Map | null>(null);
   const markerRef = useRef<L.Marker | null>(null);
 
-  // Sync state if props change from outside
+  // Update marker position and pan map
+  const updateMapPosition = useCallback((lat: number, lng: number, shouldPan = true) => {
+    if (markerRef.current) {
+      markerRef.current.setLatLng([lat, lng]);
+    }
+    if (mapInstanceRef.current && shouldPan) {
+      mapInstanceRef.current.panTo([lat, lng], { animate: true, duration: 0.5 });
+    }
+  }, []);
+
+  // Sync state and pan map if props change from outside
   useEffect(() => {
-    if (latitude !== undefined && !isNaN(latitude) && latitude !== currentLat) {
-      setCurrentLat(latitude);
-      setLatInput(String(latitude));
+    if (
+      latitude !== undefined &&
+      longitude !== undefined &&
+      !isNaN(latitude) &&
+      !isNaN(longitude)
+    ) {
+      const latDiff = Math.abs(latitude - currentLat);
+      const lngDiff = Math.abs(longitude - currentLng);
+      if (latDiff > 0.00001 || lngDiff > 0.00001) {
+        setCurrentLat(latitude);
+        setCurrentLng(longitude);
+        setLatInput(String(latitude));
+        setLngInput(String(longitude));
+        updateMapPosition(latitude, longitude, true);
+      }
     }
-    if (longitude !== undefined && !isNaN(longitude) && longitude !== currentLng) {
-      setCurrentLng(longitude);
-      setLngInput(String(longitude));
-    }
-  }, [latitude, longitude]);
+  }, [latitude, longitude, currentLat, currentLng, updateMapPosition]);
 
   // Initialize Map
   useEffect(() => {
@@ -101,7 +126,7 @@ export const ShopLocationPicker: React.FC<ShopLocationPickerProps> = ({
       });
 
       // Drag event
-      marker.on('dragend', () => {
+      marker.on('dragend', async () => {
         const pos = marker.getLatLng();
         const roundedLat = parseFloat(pos.lat.toFixed(6));
         const roundedLng = parseFloat(pos.lng.toFixed(6));
@@ -114,10 +139,17 @@ export const ShopLocationPicker: React.FC<ShopLocationPickerProps> = ({
           type: 'info',
           message: 'Location pinned from map drag.',
         });
+
+        if (autoReverseGeocodeOnDrag && onAddressResolved) {
+          try {
+            const res = await reverseGeocodeAddress(roundedLat, roundedLng);
+            if (res) onAddressResolved(res);
+          } catch (_) {}
+        }
       });
 
       // Click on map to move marker
-      map.on('click', (e: L.LeafletMouseEvent) => {
+      map.on('click', async (e: L.LeafletMouseEvent) => {
         const roundedLat = parseFloat(e.latlng.lat.toFixed(6));
         const roundedLng = parseFloat(e.latlng.lng.toFixed(6));
         marker.setLatLng([roundedLat, roundedLng]);
@@ -130,10 +162,24 @@ export const ShopLocationPicker: React.FC<ShopLocationPickerProps> = ({
           type: 'info',
           message: 'Location pinned from map click.',
         });
+
+        if (autoReverseGeocodeOnDrag && onAddressResolved) {
+          try {
+            const res = await reverseGeocodeAddress(roundedLat, roundedLng);
+            if (res) onAddressResolved(res);
+          } catch (_) {}
+        }
       });
 
       markerRef.current = marker;
       mapInstanceRef.current = map;
+
+      // Invalidate size after modal render
+      setTimeout(() => {
+        try {
+          map.invalidateSize();
+        } catch (_) {}
+      }, 250);
     }
 
     return () => {
@@ -142,17 +188,7 @@ export const ShopLocationPicker: React.FC<ShopLocationPickerProps> = ({
         mapInstanceRef.current = null;
       }
     };
-  }, []);
-
-  // Update marker position when currentLat/Lng change
-  const updateMapPosition = (lat: number, lng: number, shouldPan = true) => {
-    if (markerRef.current) {
-      markerRef.current.setLatLng([lat, lng]);
-    }
-    if (mapInstanceRef.current && shouldPan) {
-      mapInstanceRef.current.panTo([lat, lng], { animate: true, duration: 0.5 });
-    }
-  };
+  }, [defaultLat, defaultLng, onChange, autoReverseGeocodeOnDrag, onAddressResolved]);
 
   const handleGetCurrentLocation = () => {
     if (!navigator.geolocation) {
@@ -170,7 +206,7 @@ export const ShopLocationPicker: React.FC<ShopLocationPickerProps> = ({
     });
 
     navigator.geolocation.getCurrentPosition(
-      (position) => {
+      async (position) => {
         const lat = parseFloat(position.coords.latitude.toFixed(6));
         const lng = parseFloat(position.coords.longitude.toFixed(6));
         setCurrentLat(lat);
@@ -184,6 +220,13 @@ export const ShopLocationPicker: React.FC<ShopLocationPickerProps> = ({
           type: 'success',
           message: 'Shop location updated from your current GPS location.',
         });
+
+        if (onAddressResolved) {
+          try {
+            const res = await reverseGeocodeAddress(lat, lng);
+            if (res) onAddressResolved(res);
+          } catch (_) {}
+        }
       },
       (error) => {
         setIsLocating(false);
@@ -231,6 +274,26 @@ export const ShopLocationPicker: React.FC<ShopLocationPickerProps> = ({
       });
     }
   };
+
+  if (compact) {
+    return (
+      <div
+        style={{
+          position: 'relative',
+          zIndex: 1,
+          isolation: 'isolate',
+          width: '100%',
+          height,
+          borderRadius: 12,
+          overflow: 'hidden',
+          border: '1px solid var(--color-border)',
+          backgroundColor: 'var(--color-surface-subtle)',
+        }}
+      >
+        <div ref={mapContainerRef} style={{ width: '100%', height: '100%', zIndex: 1 }} />
+      </div>
+    );
+  }
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>

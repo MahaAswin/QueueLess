@@ -1,5 +1,6 @@
 export type OrderStatus =
   | 'PENDING'
+  | 'AWAITING_BROKERAGE'
   | 'CONFIRMED'
   | 'ACCEPTED'
   | 'PREPARING'
@@ -42,11 +43,25 @@ export interface Order {
   customerId: string;
   customerName?: string;
   customerPhone?: string;
+  customerEmail?: string;
   shopId: string;
   shopName?: string;
   shopPhone?: string;
   status: OrderStatus;
   totalAmount: number;
+  customerBrokerageRate?: number;
+  customerBrokerageAmount?: number;
+  shopBrokerageRate?: number;
+  shopBrokerageAmount?: number;
+  netShopEarnings?: number;
+  customerBrokerageStatus?: 'CREATED' | 'PENDING' | 'SUCCESS' | 'FAILED' | 'EXPIRED' | 'REFUND_PENDING' | 'REFUNDED' | 'PARTIALLY_REFUNDED';
+  shopBrokerageStatus?: 'CREATED' | 'PENDING' | 'SUCCESS' | 'FAILED' | 'EXPIRED' | 'REFUND_PENDING' | 'REFUNDED' | 'PARTIALLY_REFUNDED';
+  detailsUnlocked?: boolean;
+  detailsUnlockedAt?: string;
+  customerCancellationRefundAmount?: number;
+  customerCancellationRefundStatus?: string;
+  shopCancellationRefundAmount?: number;
+  shopCancellationRefundStatus?: string;
   items: OrderItem[];
   pickupSlot?: OrderPickupSlotInfo;
   createdAt: string;

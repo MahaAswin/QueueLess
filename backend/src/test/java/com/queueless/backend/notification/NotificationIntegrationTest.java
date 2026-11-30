@@ -115,6 +115,9 @@ class NotificationIntegrationTest {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
+    @Autowired
+    private com.queueless.backend.auth.JwtService jwtService;
+
     private final ObjectMapper objectMapper = new ObjectMapper().findAndRegisterModules();
     private MockMvc mockMvc;
 
@@ -153,34 +156,43 @@ class NotificationIntegrationTest {
         userRepository.deleteAll();
 
         // Customer 1
-        customer1Token = obtainToken(RegisterRequest.builder()
+        customer1 = userRepository.save(User.builder()
                 .fullName("Alice Customer")
                 .email("alice@example.com")
                 .phone("+11111111111")
-                .password("Password123!")
+                .password(passwordEncoder.encode("Password123!"))
                 .role(Role.CUSTOMER)
+                .accountStatus(AccountStatus.ACTIVE)
+                .emailVerified(true)
+                .emailVerifiedAt(java.time.Instant.now())
                 .build());
-        customer1 = userRepository.findByEmail("alice@example.com").orElseThrow();
+        customer1Token = jwtService.generateAccessToken(customer1);
 
         // Customer 2
-        customer2Token = obtainToken(RegisterRequest.builder()
+        customer2 = userRepository.save(User.builder()
                 .fullName("Bob Customer")
                 .email("bob@example.com")
                 .phone("+22222222222")
-                .password("Password123!")
+                .password(passwordEncoder.encode("Password123!"))
                 .role(Role.CUSTOMER)
+                .accountStatus(AccountStatus.ACTIVE)
+                .emailVerified(true)
+                .emailVerifiedAt(java.time.Instant.now())
                 .build());
-        customer2 = userRepository.findByEmail("bob@example.com").orElseThrow();
+        customer2Token = jwtService.generateAccessToken(customer2);
 
         // Shop Owner 1
-        shopOwner1Token = obtainToken(RegisterRequest.builder()
+        owner1 = userRepository.save(User.builder()
                 .fullName("Owner One")
                 .email("owner1@example.com")
                 .phone("+33333333333")
-                .password("Password123!")
+                .password(passwordEncoder.encode("Password123!"))
                 .role(Role.SHOP_OWNER)
+                .accountStatus(AccountStatus.ACTIVE)
+                .emailVerified(true)
+                .emailVerifiedAt(java.time.Instant.now())
                 .build());
-        owner1 = userRepository.findByEmail("owner1@example.com").orElseThrow();
+        shopOwner1Token = jwtService.generateAccessToken(owner1);
 
         // Admin User
         admin = userRepository.save(User.builder()
@@ -190,20 +202,10 @@ class NotificationIntegrationTest {
                 .password(passwordEncoder.encode("AdminPass123!"))
                 .role(Role.ADMIN)
                 .accountStatus(AccountStatus.ACTIVE)
+                .emailVerified(true)
+                .emailVerifiedAt(java.time.Instant.now())
                 .build());
-
-        LoginRequest adminLogin = LoginRequest.builder()
-                .email("admin@queueless.com")
-                .password("AdminPass123!")
-                .build();
-
-        MvcResult adminRes = mockMvc.perform(post("/api/auth/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(adminLogin)))
-                .andExpect(status().isOk())
-                .andReturn();
-        Map<?, ?> adminRespMap = objectMapper.readValue(adminRes.getResponse().getContentAsString(), Map.class);
-        adminToken = (String) adminRespMap.get("accessToken");
+        adminToken = jwtService.generateAccessToken(admin);
 
         // Shop 1
         shop1 = shopRepository.save(Shop.builder()
@@ -271,24 +273,43 @@ class NotificationIntegrationTest {
     }
 
     @Test
-    @DisplayName("2. Customer receives order confirmation notification")
+    @DisplayName("2. Customer and shop owner receive brokerage payment required notifications on order confirmation")
     void customerReceivesOrderConfirmationNotification() throws Exception {
         Order order = orderRepository.save(Order.builder()
                 .customer(customer1)
                 .shop(shop1)
                 .totalAmount(new BigDecimal("9.00"))
+                .customerBrokerageRate(new BigDecimal("0.50"))
+                .customerBrokerageAmount(new BigDecimal("0.05"))
+                .shopBrokerageRate(new BigDecimal("1.00"))
+                .shopBrokerageAmount(new BigDecimal("0.09"))
                 .status(OrderStatus.PENDING)
                 .build());
 
         mockMvc.perform(patch("/api/shop/orders/" + order.getId() + "/confirm")
                         .header("Authorization", "Bearer " + shopOwner1Token))
-                .andExpect(status().isOk());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status", is("AWAITING_BROKERAGE")));
 
+        // Customer receives BROKERAGE_PAYMENT_REQUIRED
         mockMvc.perform(get("/api/notifications")
                         .header("Authorization", "Bearer " + customer1Token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content", hasSize(1)))
-                .andExpect(jsonPath("$.content[0].type", is("ORDER_CONFIRMED")));
+                .andExpect(jsonPath("$.content[0].type", is("BROKERAGE_PAYMENT_REQUIRED")))
+                .andExpect(jsonPath("$.content[0].title", is("Order Accepted - Brokerage Payment Required")))
+                .andExpect(jsonPath("$.content[0].relatedOrderId", is(order.getId().toString())))
+                .andExpect(jsonPath("$.content[0].relatedShopId", is(shop1.getId().toString())));
+
+        // Shop owner receives BROKERAGE_PAYMENT_REQUIRED
+        mockMvc.perform(get("/api/notifications")
+                        .header("Authorization", "Bearer " + shopOwner1Token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content", hasSize(1)))
+                .andExpect(jsonPath("$.content[0].type", is("BROKERAGE_PAYMENT_REQUIRED")))
+                .andExpect(jsonPath("$.content[0].title", is("Order Accepted - Shop Brokerage Required")))
+                .andExpect(jsonPath("$.content[0].relatedOrderId", is(order.getId().toString())))
+                .andExpect(jsonPath("$.content[0].relatedShopId", is(shop1.getId().toString())));
     }
 
     @Test

@@ -1,12 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { User, Mail, Lock, ArrowRight, AlertCircle, Store, CloudLightning } from 'lucide-react';
+import { TermsModal } from '../../components/terms/TermsModal';
 import { useAuth } from '../../context/AuthContext';
-import type { Role } from '../../types/auth.types';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { PhoneInput, COUNTRIES, type CountryOption } from '../../components/ui/PhoneInput';
-import { getRoleHomeRoute } from '../../utils/auth';
 import { getApiErrorMessage } from '../../utils/errors';
 
 export const RegisterPage: React.FC = () => {
@@ -18,7 +17,9 @@ export const RegisterPage: React.FC = () => {
   const [country, setCountry] = useState<CountryOption>(COUNTRIES[0]); // Default to India (+91)
   const [nationalNumber, setNationalNumber] = useState('');
   const [password, setPassword] = useState('');
-  const [role, setRole] = useState<Role>('CUSTOMER');
+  const [role, setRole] = useState<'CUSTOMER' | 'SHOP_OWNER'>('CUSTOMER');
+  const [termsAccepted, setTermsAccepted] = useState(false);
+  const [isTermsModalOpen, setIsTermsModalOpen] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitSeconds, setSubmitSeconds] = useState(0);
@@ -47,6 +48,11 @@ export const RegisterPage: React.FC = () => {
       return;
     }
 
+    if (!termsAccepted) {
+      setErrorMsg('Please review and agree to the Terms & Conditions before registering.');
+      return;
+    }
+
     if (cleanNumber.length < 7 || cleanNumber.length > 14) {
       setErrorMsg('Please enter a valid phone number (between 7 and 14 digits).');
       return;
@@ -56,15 +62,25 @@ export const RegisterPage: React.FC = () => {
 
     try {
       setIsSubmitting(true);
-      const user = await register({
+      await register({
         fullName: fullName.trim(),
         email: email.trim(),
         phone: fullPhoneNumber,
         password,
         role,
+        termsAccepted: true,
       });
 
-      navigate(getRoleHomeRoute(user.role), { replace: true });
+      // Navigate to login with OTP verification active
+      navigate('/login', {
+        replace: true,
+        state: {
+          email: email.trim(),
+          verifyRequired: true,
+          role,
+          message: 'Account created! Please enter the 6-digit verification code sent to your email.',
+        },
+      });
     } catch (err: unknown) {
       setErrorMsg(getApiErrorMessage(err, 'Registration failed. Please verify your details and try again.'));
     } finally {
@@ -200,6 +216,44 @@ export const RegisterPage: React.FC = () => {
           leftIcon={<Lock size={17} />}
           required
           minLength={6}
+        />
+
+        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, margin: '14px 0 16px 0' }}>
+          <input
+            type="checkbox"
+            id="terms-checkbox"
+            checked={termsAccepted}
+            onChange={(e) => setTermsAccepted(e.target.checked)}
+            required
+            style={{ marginTop: 3, cursor: 'pointer', width: 16, height: 16 }}
+          />
+          <label htmlFor="terms-checkbox" style={{ fontSize: 13, color: 'var(--color-text-muted)', lineHeight: 1.4 }}>
+            I agree to the{' '}
+            <button
+              type="button"
+              onClick={() => setIsTermsModalOpen(true)}
+              style={{
+                background: 'transparent',
+                border: 'none',
+                padding: 0,
+                color: 'var(--color-primary)',
+                fontWeight: 600,
+                textDecoration: 'underline',
+                cursor: 'pointer',
+              }}
+            >
+              {role === 'SHOP_OWNER' ? 'Merchant Partner Agreement' : 'Customer Terms of Service'}
+            </button>
+            {' '}and fair usage policy.
+          </label>
+        </div>
+
+        <TermsModal
+          isOpen={isTermsModalOpen}
+          onClose={() => setIsTermsModalOpen(false)}
+          role={role}
+          onAccept={() => setTermsAccepted(true)}
+          showAcceptButton
         />
 
         <Button

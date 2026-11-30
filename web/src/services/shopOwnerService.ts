@@ -42,6 +42,7 @@ export const shopOwnerService = {
     // Initialize status breakdown
     const statusBreakdown: Record<OrderStatus, number> = {
       PENDING: 0,
+      AWAITING_BROKERAGE: 0,
       CONFIRMED: 0,
       ACCEPTED: 0,
       PREPARING: 0,

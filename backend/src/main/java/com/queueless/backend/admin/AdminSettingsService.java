@@ -1,7 +1,10 @@
 package com.queueless.backend.admin;
 
 import com.queueless.backend.admin.dto.AdminSystemSettingsResponse;
+import com.queueless.backend.admin.dto.TestEmailRequest;
+import com.queueless.backend.admin.dto.TestEmailResponse;
 import com.queueless.backend.admin.dto.UpdateSystemSettingsRequest;
+import com.queueless.backend.auth.EmailService;
 import com.queueless.backend.setting.SystemSetting;
 import com.queueless.backend.setting.SystemSettingRepository;
 import lombok.RequiredArgsConstructor;
@@ -23,6 +26,7 @@ public class AdminSettingsService {
     public static final String KEY_QR_EXPIRATION_MINUTES = "QR_EXPIRATION_MINUTES";
 
     private final SystemSettingRepository systemSettingRepository;
+    private final EmailService emailService;
 
     @Value("${queueless.trust.user-suspension-threshold:3}")
     private int defaultUserThreshold;
@@ -170,5 +174,17 @@ public class AdminSettingsService {
         setting.setUpdatedAt(Instant.now());
 
         systemSettingRepository.save(setting);
+    }
+
+    public TestEmailResponse sendTestEmail(TestEmailRequest request, String adminEmail) {
+        String recipient = request.getRecipientEmail().trim().toLowerCase();
+        log.info("Admin [{}] initiated SMTP diagnostic test email to [{}]", adminEmail, EmailService.maskEmail(recipient));
+        emailService.sendDiagnosticTestEmail(recipient);
+        return TestEmailResponse.builder()
+                .status("SUCCESS")
+                .recipient(recipient)
+                .message("SMTP test email accepted by Gmail server and dispatched to " + recipient)
+                .timestamp(Instant.now())
+                .build();
     }
 }

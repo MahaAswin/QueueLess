@@ -1,13 +1,13 @@
-import React from 'react';
+import React, { forwardRef } from 'react';
 
-interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
+export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   label?: string;
   error?: string;
   helperText?: string;
   leftIcon?: React.ReactNode;
 }
 
-export const Input: React.FC<InputProps> = ({
+export const Input = forwardRef<HTMLInputElement, InputProps>(({
   label,
   error,
   helperText,
@@ -15,7 +15,7 @@ export const Input: React.FC<InputProps> = ({
   className = '',
   id,
   ...props
-}) => {
+}, ref) => {
   const inputId = id || (label ? label.toLowerCase().replace(/\s+/g, '-') : undefined);
 
   return (
@@ -32,6 +32,7 @@ export const Input: React.FC<InputProps> = ({
           </span>
         )}
         <input
+          ref={ref}
           id={inputId}
           className={`form-input ${className}`}
           style={{
@@ -45,4 +46,6 @@ export const Input: React.FC<InputProps> = ({
       {!error && helperText && <span style={{ color: 'var(--color-text-light)', fontSize: 12, marginTop: 4, display: 'block' }}>{helperText}</span>}
     </div>
   );
-};
+});
+
+Input.displayName = 'Input';

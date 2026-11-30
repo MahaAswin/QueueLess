@@ -1,5 +1,7 @@
 package com.queueless.backend.auth;
 
+import com.queueless.backend.user.User;
+import com.queueless.backend.user.UserRepository;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -21,11 +23,25 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
     private final CustomUserDetailsService userDetailsService;
+    private final UserRepository userRepository;
 
     @Override
     protected boolean shouldNotFilter(@NonNull HttpServletRequest request) {
-        // Fast-path bypass for CORS preflight OPTIONS requests
-        return "OPTIONS".equalsIgnoreCase(request.getMethod());
+        if ("OPTIONS".equalsIgnoreCase(request.getMethod())) {
+            return true;
+        }
+        String path = request.getRequestURI();
+        return path.startsWith("/api/auth/login")
+                || path.startsWith("/api/auth/register")
+                || path.startsWith("/api/auth/verify-otp")
+                || path.startsWith("/api/auth/resend-otp")
+                || path.startsWith("/api/auth/send-registration-otp")
+                || path.startsWith("/api/auth/refresh")
+                || path.startsWith("/api/auth/logout")
+                || path.startsWith("/api/health")
+                || path.startsWith("/api/uploads")
+                || path.startsWith("/v3/api-docs")
+                || path.startsWith("/swagger-ui");
     }
 
     @Override
@@ -34,11 +50,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             @NonNull HttpServletResponse response,
             @NonNull FilterChain filterChain
     ) throws ServletException, IOException {
-
-        if ("OPTIONS".equalsIgnoreCase(request.getMethod())) {
-            filterChain.doFilter(request, response);
-            return;
-        }
 
         final String authHeader = request.getHeader("Authorization");
         final String jwt;
@@ -56,6 +67,17 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             if (userEmail != null && SecurityContextHolder.getContext().getAuthentication() == null) {
                 UserDetails userDetails = this.userDetailsService.loadUserByUsername(userEmail);
                 if (jwtService.isTokenValid(jwt, userDetails)) {
+                    // Enforce 30-day email verification validity check for active sessions
+                    User user = userRepository.findByEmailIgnoreCase(userEmail.trim()).orElse(null);
+                    if (user != null && !user.isEmailVerificationValid()) {
+                        SecurityContextHolder.clearContext();
+                        response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                        response.setContentType("application/json");
+                        response.setCharacterEncoding("UTF-8");
+                        response.getWriter().write("{\"status\":\"EMAIL_VERIFICATION_REQUIRED\",\"message\":\"Your 30-day email verification has expired. Please sign in again to verify your email.\"}");
+                        return;
+                    }
+
                     UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
                             userDetails,
                             null,
@@ -66,7 +88,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 }
             }
         } catch (Exception ex) {
-            // Log silently or allow filter chain to proceed unauthenticated
             SecurityContextHolder.clearContext();
         }
 

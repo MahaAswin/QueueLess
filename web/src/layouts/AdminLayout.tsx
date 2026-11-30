@@ -11,6 +11,11 @@ import {
   LogOut,
   Menu,
   X,
+  Ban,
+  IndianRupee,
+  Sliders,
+  FileText,
+  History,
 } from 'lucide-react';
 import { QueueLessLogo } from '../components/ui/QueueLessLogo';
 import { useAuth } from '../context/AuthContext';
@@ -25,6 +30,11 @@ interface AdminNavItem {
 
 const ADMIN_NAV_ITEMS: AdminNavItem[] = [
   { label: 'Dashboard Overview', path: '/admin', icon: ShieldAlert, end: true },
+  { label: 'Suspensions & Bans', path: '/admin/suspensions', icon: Ban },
+  { label: 'Revenue & Brokerage', path: '/admin/revenue', icon: IndianRupee },
+  { label: 'Policy Configurations', path: '/admin/policies', icon: Sliders },
+  { label: 'Terms & Conditions', path: '/admin/terms', icon: FileText },
+  { label: 'Audit Logs', path: '/admin/audit-logs', icon: History },
   { label: 'User Management', path: '/admin/users', icon: Users },
   { label: 'Shops', path: '/admin/shops', icon: Store },
   { label: 'Orders', path: '/admin/orders', icon: Receipt },

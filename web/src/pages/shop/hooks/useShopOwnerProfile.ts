@@ -263,8 +263,9 @@ export const useShopOwnerProfile = () => {
       setSuccessMsg(`"${created.shopName || created.name}" created successfully!`);
       return true;
     } catch (err: any) {
-      alert(err?.response?.data?.message || err?.message || 'Failed to create shop.');
-      return false;
+      const msg = err?.response?.data?.message || err?.message || 'Failed to create shop.';
+      setError(msg);
+      throw err;
     } finally {
       setSaving(false);
     }

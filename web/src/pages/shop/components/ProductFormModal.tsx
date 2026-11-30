@@ -1,14 +1,18 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { X, Check, AlertCircle } from 'lucide-react';
 import { Button } from '../../../components/ui/Button';
 import {
-  PRODUCT_CATEGORIES,
   PRODUCT_CATEGORY_LABELS,
+  getRelevantProductCategories,
   type Product,
   type ProductCategory,
   type CreateProductPayload,
   type UpdateProductPayload,
 } from '../../../types/product.types';
+import {
+  SHOP_CATEGORY_LABELS,
+  type ShopCategory,
+} from '../../../types/shop.types';
 
 interface ProductFormModalProps {
   isOpen: boolean;
@@ -16,6 +20,7 @@ interface ProductFormModalProps {
   onSubmit: (payload: CreateProductPayload | UpdateProductPayload) => Promise<boolean>;
   editingProduct?: Product | null;
   submitting?: boolean;
+  shopCategory?: ShopCategory;
 }
 
 export const ProductFormModal: React.FC<ProductFormModalProps> = ({
@@ -24,13 +29,24 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
   onSubmit,
   editingProduct,
   submitting = false,
+  shopCategory,
 }) => {
   const isEdit = Boolean(editingProduct);
+
+  const relevantCategories = useMemo(() => {
+    const list = getRelevantProductCategories(shopCategory);
+    if (editingProduct?.category && !list.includes(editingProduct.category)) {
+      return [editingProduct.category, ...list];
+    }
+    return list;
+  }, [shopCategory, editingProduct]);
+
+  const defaultCategory = relevantCategories[0] || 'GROCERY';
 
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [price, setPrice] = useState<string>('');
-  const [category, setCategory] = useState<ProductCategory>('GROCERY');
+  const [category, setCategory] = useState<ProductCategory>(defaultCategory);
   const [stockQuantity, setStockQuantity] = useState<string>('10');
   const [imageUrl, setImageUrl] = useState('');
   const [available, setAvailable] = useState(true);
@@ -44,7 +60,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
       setName(editingProduct.name || '');
       setDescription(editingProduct.description || '');
       setPrice(editingProduct.price ? String(editingProduct.price) : '');
-      setCategory(editingProduct.category || 'GROCERY');
+      setCategory(editingProduct.category || defaultCategory);
       setStockQuantity(
         editingProduct.stockQuantity !== undefined ? String(editingProduct.stockQuantity) : '0'
       );
@@ -55,14 +71,14 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
       setName('');
       setDescription('');
       setPrice('');
-      setCategory('GROCERY');
+      setCategory(defaultCategory);
       setStockQuantity('10');
       setImageUrl('');
       setAvailable(true);
     }
     setErrors({});
     setImageError(false);
-  }, [editingProduct, isOpen]);
+  }, [editingProduct, isOpen, defaultCategory]);
 
   if (!isOpen) return null;
 
@@ -207,8 +223,25 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
             {/* Category & Price (2 Columns) */}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
               <div className="form-group" style={{ margin: 0 }}>
-                <label className="form-label" style={{ fontSize: 13, fontWeight: 600 }}>
-                  Category <span style={{ color: 'var(--color-error)' }}>*</span>
+                <label className="form-label" style={{ fontSize: 13, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 4 }}>
+                  <span>
+                    Category <span style={{ color: 'var(--color-error)' }}>*</span>
+                  </span>
+                  {shopCategory && (
+                    <span
+                      style={{
+                        fontSize: 11,
+                        fontWeight: 600,
+                        color: 'var(--color-primary)',
+                        backgroundColor: 'var(--color-tint)',
+                        padding: '1px 7px',
+                        borderRadius: 4,
+                        border: '1px solid var(--color-tint-border)',
+                      }}
+                    >
+                      {SHOP_CATEGORY_LABELS[shopCategory] || shopCategory}
+                    </span>
+                  )}
                 </label>
                 <select
                   value={category}
@@ -216,7 +249,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                   className="form-input"
                   style={{ borderColor: errors.category ? 'var(--color-error)' : undefined }}
                 >
-                  {PRODUCT_CATEGORIES.map((cat) => (
+                  {relevantCategories.map((cat) => (
                     <option key={cat} value={cat}>
                       {PRODUCT_CATEGORY_LABELS[cat] || cat}
                     </option>

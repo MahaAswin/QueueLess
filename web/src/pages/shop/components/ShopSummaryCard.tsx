@@ -1,7 +1,9 @@
 import React from 'react';
-import { Store, MapPin, Clock, Phone } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Store, MapPin, Clock, Phone, Plus } from 'lucide-react';
 import type { Shop } from '../../../types/shop.types';
 import { Badge } from '../../../components/ui/Badge';
+import { Button } from '../../../components/ui/Button';
 import { formatTimeLabel } from '../../../utils/formatters';
 
 interface ShopSummaryCardProps {
@@ -17,6 +19,8 @@ export const ShopSummaryCard: React.FC<ShopSummaryCardProps> = ({
   onSelectShop,
   loading = false,
 }) => {
+  const navigate = useNavigate();
+
   if (loading) {
     return (
       <div className="card" style={{ marginBottom: 24 }}>
@@ -37,10 +41,18 @@ export const ShopSummaryCard: React.FC<ShopSummaryCardProps> = ({
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16 }}>
           <div>
             <h3 style={{ fontSize: 18, fontWeight: 700, marginBottom: 4 }}>No Registered Shop Found</h3>
-            <p style={{ color: 'var(--color-text-muted)', fontSize: 14 }}>
+            <p style={{ color: 'var(--color-text-muted)', fontSize: 14, margin: 0 }}>
               Register your retail outlet or restaurant to start receiving customer orders and pickup requests.
             </p>
           </div>
+          <Button
+            variant="primary"
+            size="md"
+            onClick={() => navigate('/shop-owner/profile?register=true')}
+            icon={<Plus size={16} />}
+          >
+            Register Store Outlet
+          </Button>
         </div>
       </div>
     );

@@ -73,11 +73,26 @@ public class GlobalExceptionHandler {
     @ExceptionHandler({InvalidCredentialsException.class, BadCredentialsException.class})
     public ResponseEntity<ErrorResponse> handleInvalidCredentials(
             Exception ex, HttpServletRequest request) {
+        String message = ex.getMessage();
+        String errorCode = "INVALID_CREDENTIALS";
+
+        if (message == null || message.trim().isEmpty() || message.equalsIgnoreCase("Bad credentials")) {
+            message = "Incorrect password. Please verify your password and try again.";
+            errorCode = "INCORRECT_PASSWORD";
+        } else {
+            String lower = message.toLowerCase();
+            if (lower.contains("no account found") || lower.contains("user not found")) {
+                errorCode = "ACCOUNT_NOT_FOUND";
+            } else if (lower.contains("incorrect password") || lower.contains("bad credentials") || lower.contains("verify your password")) {
+                errorCode = "INCORRECT_PASSWORD";
+            }
+        }
+
         ErrorResponse response = ErrorResponse.builder()
                 .timestamp(Instant.now())
                 .status(HttpStatus.UNAUTHORIZED.value())
-                .error(HttpStatus.UNAUTHORIZED.getReasonPhrase())
-                .message("Invalid email or password")
+                .error(errorCode)
+                .message(message)
                 .path(request.getRequestURI())
                 .build();
 
@@ -90,7 +105,7 @@ public class GlobalExceptionHandler {
         ErrorResponse response = ErrorResponse.builder()
                 .timestamp(Instant.now())
                 .status(HttpStatus.UNAUTHORIZED.value())
-                .error(HttpStatus.UNAUTHORIZED.getReasonPhrase())
+                .error("INVALID_TOKEN")
                 .message(ex.getMessage())
                 .path(request.getRequestURI())
                 .build();
@@ -104,12 +119,27 @@ public class GlobalExceptionHandler {
         ErrorResponse response = ErrorResponse.builder()
                 .timestamp(Instant.now())
                 .status(HttpStatus.FORBIDDEN.value())
-                .error(HttpStatus.FORBIDDEN.getReasonPhrase())
+                .error("ACCOUNT_SUSPENDED")
                 .message(ex.getMessage())
                 .path(request.getRequestURI())
                 .build();
 
         return new ResponseEntity<>(response, HttpStatus.FORBIDDEN);
+    }
+
+    @ExceptionHandler(EmailDeliveryException.class)
+    public ResponseEntity<ErrorResponse> handleEmailDeliveryException(
+            EmailDeliveryException ex, HttpServletRequest request) {
+        log.warn("Email delivery exception occurred: {}", ex.getMessage());
+        ErrorResponse response = ErrorResponse.builder()
+                .timestamp(Instant.now())
+                .status(HttpStatus.SERVICE_UNAVAILABLE.value())
+                .error("EMAIL_DELIVERY_FAILED")
+                .message("Unable to send verification email right now. Please wait a moment and try again.")
+                .path(request.getRequestURI())
+                .build();
+
+        return new ResponseEntity<>(response, HttpStatus.SERVICE_UNAVAILABLE);
     }
 
     @ExceptionHandler(AccessDeniedException.class)

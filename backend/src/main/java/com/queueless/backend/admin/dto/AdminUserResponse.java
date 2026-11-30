@@ -23,6 +23,7 @@ public class AdminUserResponse {
     private String phone;
     private Role role;
     private AccountStatus accountStatus;
+    private int suspensionCount;
     private int validComplaintCount;
     private Instant createdAt;
 
@@ -34,6 +35,7 @@ public class AdminUserResponse {
                 .phone(user.getPhone())
                 .role(user.getRole())
                 .accountStatus(user.getAccountStatus())
+                .suspensionCount(user.getSuspensionCount())
                 .validComplaintCount(user.getValidComplaintCount())
                 .createdAt(user.getCreatedAt())
                 .build();

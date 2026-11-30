@@ -8,3 +8,19 @@ createRoot(document.getElementById('root')!).render(
     <App />
   </StrictMode>
 );
+
+// Register Service Worker for offline resilience (both Web and Mobile)
+if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker
+      .register('/sw.js')
+      .then((reg) => {
+        if (import.meta.env.DEV) {
+          console.debug('[SW] Registered offline service worker:', reg.scope);
+        }
+      })
+      .catch((err) => {
+        console.warn('[SW] Service worker registration skipped:', err);
+      });
+  });
+}

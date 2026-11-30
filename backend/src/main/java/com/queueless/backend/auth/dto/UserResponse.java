@@ -8,6 +8,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.time.Instant;
 import java.util.UUID;
 
 @Data
@@ -22,6 +23,11 @@ public class UserResponse {
     private String phone;
     private Role role;
     private AccountStatus accountStatus;
+    private int suspensionCount;
+    private String termsAcceptedVersion;
+    private boolean emailVerified;
+    private Instant emailVerifiedAt;
+    private boolean emailVerificationValid;
 
     public static UserResponse fromEntity(User user) {
         return UserResponse.builder()
@@ -31,6 +37,11 @@ public class UserResponse {
                 .phone(user.getPhone())
                 .role(user.getRole())
                 .accountStatus(user.getAccountStatus())
+                .suspensionCount(user.getSuspensionCount())
+                .termsAcceptedVersion(user.getTermsAcceptedVersion())
+                .emailVerified(user.isEmailVerified())
+                .emailVerifiedAt(user.getEmailVerifiedAt())
+                .emailVerificationValid(user.isEmailVerificationValid())
                 .build();
     }
 }

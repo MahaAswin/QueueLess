@@ -45,6 +45,11 @@ import { AdminComplaintsPage } from '../pages/admin/AdminComplaintsPage';
 import { AdminComplaintDetailPage } from '../pages/admin/AdminComplaintDetailPage';
 import { AdminReportsPage } from '../pages/admin/AdminReportsPage';
 import { AdminSettingsPage } from '../pages/admin/AdminSettingsPage';
+import { AdminSuspensionsPage } from '../pages/admin/AdminSuspensionsPage';
+import { AdminRevenuePage } from '../pages/admin/AdminRevenuePage';
+import { AdminPoliciesPage } from '../pages/admin/AdminPoliciesPage';
+import { AdminTermsPage } from '../pages/admin/AdminTermsPage';
+import { AdminAuditLogsPage } from '../pages/admin/AdminAuditLogsPage';
 
 // Shared Error Pages
 import { ForbiddenPage } from '../pages/shared/ForbiddenPage';
@@ -117,6 +122,11 @@ export const AppRoutes: React.FC = () => {
       <Route element={<ProtectedRoute allowedRoles={['ADMIN']} />}>
         <Route path="/admin" element={<AdminLayout />}>
           <Route index element={<AdminDashboard />} />
+          <Route path="suspensions" element={<AdminSuspensionsPage />} />
+          <Route path="revenue" element={<AdminRevenuePage />} />
+          <Route path="policies" element={<AdminPoliciesPage />} />
+          <Route path="terms" element={<AdminTermsPage />} />
+          <Route path="audit-logs" element={<AdminAuditLogsPage />} />
           <Route path="users" element={<AdminUsersPage />} />
           <Route path="shops" element={<AdminShopsPage />} />
           <Route path="orders" element={<AdminOrdersPage />} />

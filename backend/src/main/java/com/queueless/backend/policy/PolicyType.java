@@ -1,0 +1,10 @@
+package com.queueless.backend.policy;
+
+public enum PolicyType {
+    CUSTOMER_BROKERAGE,
+    SHOP_BROKERAGE,
+    CUSTOMER_SUSPENSION_FEE,
+    SHOP_SUSPENSION_FEE,
+    CUSTOMER_CANCELLATION_REFUND_RATE,
+    SHOP_CANCELLATION_REFUND_RATE
+}

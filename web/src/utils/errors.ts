@@ -14,6 +14,13 @@ const SENSITIVE_ERROR_PATTERNS = [
   /constraintviolation/i,
   /column.*not found/i,
   /table.*doesn't exist/i,
+  /smtp/i,
+  /socket/i,
+  /timeout/i,
+  /connect.*refused/i,
+  /connect.*timed\s*out/i,
+  /port\s+\d+/i,
+  /mail\s*server/i,
 ];
 
 /**
@@ -21,11 +28,6 @@ const SENSITIVE_ERROR_PATTERNS = [
  */
 export const sanitizeErrorMessage = (message: string, fallback: string): string => {
   if (!message || typeof message !== 'string') return fallback;
-
-  // In development mode, display real backend errors directly for faster debugging
-  if (import.meta.env.DEV) {
-    return message.trim();
-  }
 
   // Check if message contains any sensitive technical or SQL pattern
   const isTechnical = SENSITIVE_ERROR_PATTERNS.some((pattern) => pattern.test(message));
@@ -60,6 +62,12 @@ export const getApiErrorMessage = (
 
     // HTTP Status-specific friendly messages
     if (status === 401) {
+      if (rawMessage && !rawMessage.toLowerCase().includes('jwt') && !rawMessage.toLowerCase().includes('expired token')) {
+        return sanitizeErrorMessage(rawMessage, defaultMessage);
+      }
+      if (defaultMessage && defaultMessage !== 'An unexpected error occurred. Please try again.') {
+        return defaultMessage;
+      }
       return 'Your session has expired or you are not logged in. Please log in again.';
     }
 
@@ -83,9 +91,13 @@ export const getApiErrorMessage = (
         : 'Invalid request data. Please check your inputs.';
     }
 
+    if (status === 503 || responseData?.error === 'EMAIL_DELIVERY_FAILED') {
+      return 'Unable to send verification email right now. Please wait a moment and try again.';
+    }
+
     if (status >= 500) {
-      if (import.meta.env.DEV && rawMessage) {
-        return rawMessage;
+      if (rawMessage) {
+        return sanitizeErrorMessage(rawMessage, 'A server error occurred. Please try again later.');
       }
       return 'A server error occurred. Our team has been notified. Please try again later.';
     }

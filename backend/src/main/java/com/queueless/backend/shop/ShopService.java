@@ -47,11 +47,18 @@ public class ShopService {
                 .phone(request.getPhone())
                 .address(request.getAddress())
                 .city(request.getCity())
-                .latitude(request.getLatitude())
-                .longitude(request.getLongitude())
+                .latitude(request.getLatitude() != null ? request.getLatitude() : 12.9716)
+                .longitude(request.getLongitude() != null ? request.getLongitude() : 77.5946)
                 .openingTime(request.getOpeningTime())
                 .closingTime(request.getClosingTime())
                 .status(ShopStatus.PENDING)
+                .ownerAadhaarNumber(request.getOwnerAadhaarNumber())
+                .ownerAadhaarImageUrl(request.getOwnerAadhaarImageUrl())
+                .ownerPanNumber(request.getOwnerPanNumber())
+                .ownerPanImageUrl(request.getOwnerPanImageUrl())
+                .ownerPhotoUrl(request.getOwnerPhotoUrl())
+                .ownerName(request.getOwnerName() != null && !request.getOwnerName().isBlank() ? request.getOwnerName() : user.getFullName())
+                .email(request.getEmail() != null && !request.getEmail().isBlank() ? request.getEmail() : user.getEmail())
                 .build();
 
         Shop savedShop = shopRepository.save(shop);
@@ -100,6 +107,27 @@ public class ShopService {
         }
         if (request.getLongitude() != null) {
             shop.setLongitude(request.getLongitude());
+        }
+        if (request.getOwnerAadhaarNumber() != null) {
+            shop.setOwnerAadhaarNumber(request.getOwnerAadhaarNumber());
+        }
+        if (request.getOwnerAadhaarImageUrl() != null) {
+            shop.setOwnerAadhaarImageUrl(request.getOwnerAadhaarImageUrl());
+        }
+        if (request.getOwnerPanNumber() != null) {
+            shop.setOwnerPanNumber(request.getOwnerPanNumber());
+        }
+        if (request.getOwnerPanImageUrl() != null) {
+            shop.setOwnerPanImageUrl(request.getOwnerPanImageUrl());
+        }
+        if (request.getOwnerPhotoUrl() != null) {
+            shop.setOwnerPhotoUrl(request.getOwnerPhotoUrl());
+        }
+        if (request.getOwnerName() != null && !request.getOwnerName().isBlank()) {
+            shop.setOwnerName(request.getOwnerName());
+        }
+        if (request.getEmail() != null && !request.getEmail().isBlank()) {
+            shop.setEmail(request.getEmail());
         }
         if (request.getOpeningTime() != null) {
             shop.setOpeningTime(request.getOpeningTime());

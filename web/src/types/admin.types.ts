@@ -138,6 +138,11 @@ export interface AdminShop {
   status: ShopStatus;
   validComplaintCount?: number;
   imageUrl?: string;
+  ownerAadhaarNumber?: string;
+  ownerAadhaarImageUrl?: string;
+  ownerPanNumber?: string;
+  ownerPanImageUrl?: string;
+  ownerPhotoUrl?: string;
   createdAt?: string;
   updatedAt?: string;
 }

@@ -1,10 +1,12 @@
 import { useEffect } from 'react';
 import { BrowserRouter } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
+import { AlertProvider } from './context/AlertContext';
 import { AppRoutes } from './routes/AppRoutes';
 import { apiClient } from './api/axiosClient';
 import { CapacitorBridge } from './components/native/CapacitorBridge';
 import { GlobalLoadingIndicator } from './components/feedback/GlobalLoadingIndicator';
+import { OfflineManager } from './components/network/OfflineManager';
 
 export function App() {
   useEffect(() => {
@@ -18,9 +20,12 @@ export function App() {
     <BrowserRouter>
       <CapacitorBridge />
       <GlobalLoadingIndicator />
-      <AuthProvider>
-        <AppRoutes />
-      </AuthProvider>
+      <OfflineManager />
+      <AlertProvider>
+        <AuthProvider>
+          <AppRoutes />
+        </AuthProvider>
+      </AlertProvider>
     </BrowserRouter>
   );
 }

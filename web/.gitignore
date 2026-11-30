@@ -29,12 +29,17 @@ dist-ssr
 
 
 # Capacitor / Android generated files
+.gradle/
+**/.gradle/
+.kotlin/
+**/.kotlin/
 web/android/.gradle/
 web/android/local.properties
 web/android/**/build/
 web/android/captures/
 web/android/.externalNativeBuild/
 web/android/.cxx/
+web/android/capacitor-cordova-android-plugins/
 
 # Android signing credentials
 *.jks

@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>QueueLess - Offline</title>
+  <style>
+    :root {
+      --color-primary: #0F5132;
+      --color-primary-hover: #0B3D26;
+      --color-bg: #FBF6EC;
+      --color-surface: #FFFFFF;
+      --color-border: #EADFC8;
+      --color-text-main: #1F2937;
+      --color-text-muted: #6B7280;
+      --radius-xl: 20px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--color-bg);
+      color: var(--color-text-main);
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: max(16px, env(safe-area-inset-top, 16px)) 16px max(16px, env(safe-area-inset-bottom, 16px));
+    }
+
+    .offline-card {
+      width: 100%;
+      maxWidth: 460px;
+      max-width: 460px;
+      background: var(--color-surface);
+      border-radius: var(--radius-xl);
+      border: 1px solid var(--color-border);
+      box-shadow: 0 20px 40px -10px rgba(15, 23, 42, 0.16), 0 0 0 1px rgba(0, 0, 0, 0.04);
+      padding: 30px 24px;
+      position: relative;
+      animation: slideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes slideUp {
+      from {
+        opacity: 0;
+        transform: translateY(20px) scale(0.98);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid #F2E9DA;
+    }
+
+    .brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-logo {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: #0F5132;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #FFFFFF;
+      font-weight: 900;
+      font-size: 16px;
+      box-shadow: 0 2px 6px rgba(15, 81, 50, 0.3);
+    }
+
+    .brand-name {
+      font-weight: 800;
+      font-size: 17px;
+      color: #0F5132;
+      letter-spacing: -0.02em;
+    }
+
+    .badge-offline {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 20px;
+      background: #FEE2E2;
+      color: #DC2626;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #DC2626;
+      display: inline-block;
+    }
+
+    .icon-container {
+      display: flex;
+      justify-content: center;
+      margin: 10px 0 22px;
+    }
+
+    .icon-pulse-wrapper {
+      position: relative;
+      width: 80px;
+      height: 80px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .pulse-ring {
+      position: absolute;
+      inset: -6px;
+      border-radius: 50%;
+      background: rgba(220, 38, 38, 0.12);
+      animation: pulseRing 2.4s ease-out infinite;
+    }
+
+    @keyframes pulseRing {
+      0% { transform: scale(0.95); opacity: 0.8; }
+      50% { transform: scale(1.35); opacity: 0.25; }
+      100% { transform: scale(1.6); opacity: 0; }
+    }
+
+    .icon-circle {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      background: #FEF2F2;
+      border: 2px solid #FECACA;
+      color: #DC2626;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 18px rgba(220, 38, 38, 0.15);
+      z-index: 1;
+    }
+
+    .content-area {
+      text-align: center;
+      margin-bottom: 22px;
+    }
+
+    .title {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--color-text-main);
+      margin-bottom: 8px;
+      line-height: 1.25;
+    }
+
+    .subtitle {
+      font-size: 14px;
+      color: var(--color-text-muted);
+      line-height: 1.5;
+    }
+
+    .troubleshoot-box {
+      background: #FBF6EC;
+      border: 1px solid var(--color-border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 22px;
+      text-align: left;
+    }
+
+    .troubleshoot-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #0F5132;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tip-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 13px;
+      color: #374151;
+      margin-bottom: 8px;
+      line-height: 1.4;
+    }
+
+    .tip-item:last-child {
+      margin-bottom: 0;
+    }
+
+    .btn-retry {
+      width: 100%;
+      min-height: 48px;
+      border-radius: 10px;
+      border: none;
+      background: #0F5132;
+      color: #FFFFFF;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 4px 14px rgba(15, 81, 50, 0.28);
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn-retry:hover {
+      background: #0B3D26;
+    }
+
+    .btn-retry:active {
+      transform: scale(0.98);
+    }
+
+    .spin {
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .footer-note {
+      text-align: center;
+      font-size: 11.5px;
+      color: #9CA3AF;
+      margin-top: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="offline-card" role="alert" aria-live="assertive">
+    <div class="header-row">
+      <div class="brand-wrap">
+        <div class="brand-logo">Q</div>
+        <span class="brand-name">QueueLess</span>
+      </div>
+      <div class="badge-offline" id="statusBadge">
+        <span class="status-dot" id="statusDot"></span>
+        <span id="statusText">Offline</span>
+      </div>
+    </div>
+
+    <div class="icon-container">
+      <div class="icon-pulse-wrapper">
+        <div class="pulse-ring"></div>
+        <div class="icon-circle">
+          <!-- Wifi Off SVG -->
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="1" y1="1" x2="23" y2="23"></line>
+            <path d="M16.72 11.06A10.94 10.94 0 0 1 19 12.55"></path>
+            <path d="M5 12.55a10.94 10.94 0 0 1 5.17-2.39"></path>
+            <path d="M10.71 5.05A16 16 0 0 1 22.58 9"></path>
+            <path d="M1.42 9a15.91 15.91 0 0 1 4.7-2.88"></path>
+            <path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
+            <line x1="12" y1="20" x2="12.01" y2="20"></line>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <div class="content-area">
+      <h1 class="title">No Internet Connection</h1>
+      <p class="subtitle">
+        We couldn't connect to QueueLess. Please verify your connection to continue using express orders and pickups.
+      </p>
+    </div>
+
+    <div class="troubleshoot-box">
+      <div class="troubleshoot-title">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="2"></circle><path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"></path></svg>
+        Quick Troubleshooting
+      </div>
+      <div class="tip-item">
+        <span>📶</span>
+        <div><strong>Wi-Fi & Mobile Data:</strong> Make sure Wi-Fi or cellular data is active and has signal.</div>
+      </div>
+      <div class="tip-item">
+        <span>✈️</span>
+        <div><strong>Airplane Mode:</strong> Ensure Airplane mode is switched off.</div>
+      </div>
+      <div class="tip-item">
+        <span>🔄</span>
+        <div><strong>Automatic Reconnect:</strong> This page will automatically reload once your connection returns.</div>
+      </div>
+    </div>
+
+    <button type="button" class="btn-retry" id="retryBtn" onclick="testAndReload()">
+      <svg id="retryIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
+      </svg>
+      <span id="btnText">Check Connection & Reload</span>
+    </button>
+
+    <div class="footer-note" id="lastCheckNote">
+      Monitoring network status in real time...
+    </div>
+  </div>
+
+  <script>
+    // Auto-reload as soon as browser detects online
+    window.addEventListener('online', function() {
+      showReconnectingState();
+      setTimeout(function() {
+        window.location.reload();
+      }, 500);
+    });
+
+    function showReconnectingState() {
+      var badge = document.getElementById('statusBadge');
+      var dot = document.getElementById('statusDot');
+      var text = document.getElementById('statusText');
+      var btn = document.getElementById('retryBtn');
+      var icon = document.getElementById('retryIcon');
+      var btnText = document.getElementById('btnText');
+
+      if (badge) {
+        badge.style.background = '#DCFCE7';
+        badge.style.color = '#0F5132';
+      }
+      if (dot) dot.style.background = '#22C55E';
+      if (text) text.innerText = 'Connected!';
+      if (icon) icon.classList.add('spin');
+      if (btnText) btnText.innerText = 'Reconnecting...';
+      if (btn) btn.disabled = true;
+    }
+
+    function testAndReload() {
+      var icon = document.getElementById('retryIcon');
+      var btnText = document.getElementById('btnText');
+      var note = document.getElementById('lastCheckNote');
+
+      if (icon) icon.classList.add('spin');
+      if (btnText) btnText.innerText = 'Refreshing Page...';
+      if (note) note.innerText = 'Reloading page...';
+
+      setTimeout(function() {
+        window.location.reload();
+      }, 150);
+    }
+
+    function resetButton() {
+      var icon = document.getElementById('retryIcon');
+      var btnText = document.getElementById('btnText');
+      var note = document.getElementById('lastCheckNote');
+
+      if (icon) icon.classList.remove('spin');
+      if (btnText) btnText.innerText = 'Check Connection & Reload';
+      if (note) note.innerText = 'Still offline. Checked at ' + new Date().toLocaleTimeString();
+    }
+
+    // Periodic check every 3 seconds
+    setInterval(function() {
+      if (navigator.onLine) {
+        testAndReload();
+      }
+    }, 3000);
+  </script>
+</body>
+</html>

@@ -7,6 +7,8 @@ import com.queueless.backend.common.OrderNotFoundException;
 import com.queueless.backend.common.ProductNotFoundException;
 import com.queueless.backend.notification.NotificationService;
 import com.queueless.backend.notification.NotificationType;
+import com.queueless.backend.payment.CashfreePaymentService;
+import com.queueless.backend.payment.PaymentRecordStatus;
 import com.queueless.backend.order.dto.CustomerExpenseSummaryResponse;
 import com.queueless.backend.order.dto.OrderPageResponse;
 import com.queueless.backend.order.dto.OrderResponse;
@@ -54,6 +56,8 @@ public class OrderService {
     private final PickupSlotRepository pickupSlotRepository;
     private final NotificationService notificationService;
     private final PickupOtpRepository pickupOtpRepository;
+    private final com.queueless.backend.revenue.BrokerageService brokerageService;
+    private final CashfreePaymentService cashfreePaymentService;
 
     @Transactional
     public OrderResponse checkout(String currentUserEmail) {
@@ -126,6 +130,7 @@ public class OrderService {
         order.setItems(orderItems);
 
         Order savedOrder = orderRepository.save(order);
+        brokerageService.applyAndRecordOrderBrokerage(savedOrder);
 
         // Clear cart
         cart.getItems().clear();
@@ -140,7 +145,7 @@ public class OrderService {
                 targetShop.getId()
         );
 
-        return toOrderResponse(savedOrder);
+        return toOrderResponse(savedOrder, Role.CUSTOMER);
     }
 
     @Transactional(readOnly = true)
@@ -150,7 +155,7 @@ public class OrderService {
         Page<Order> orderPage = orderRepository.findByCustomerAndHiddenForCustomerFalse(customer, pageRequest);
 
         List<OrderResponse> content = orderPage.getContent().stream()
-                .map(this::toOrderResponse)
+                .map(o -> toOrderResponse(o, Role.CUSTOMER))
                 .collect(Collectors.toList());
 
         return OrderPageResponse.builder()
@@ -167,7 +172,7 @@ public class OrderService {
     public List<OrderResponse> getCustomerOrders(String currentUserEmail) {
         User customer = getCustomerUser(currentUserEmail);
         return orderRepository.findByCustomerAndHiddenForCustomerFalseOrderByCreatedAtDesc(customer).stream()
-                .map(this::toOrderResponse)
+                .map(o -> toOrderResponse(o, Role.CUSTOMER))
                 .collect(Collectors.toList());
     }
 
@@ -184,7 +189,7 @@ public class OrderService {
             throw new com.queueless.backend.common.OrderNotFoundException("Order not found");
         }
 
-        return toOrderResponse(order);
+        return toOrderResponse(order, Role.CUSTOMER);
     }
 
     @Transactional
@@ -215,12 +220,17 @@ public class OrderService {
             throw new AccessDeniedException("You are not authorized to cancel this order");
         }
 
-        if (order.getStatus() != OrderStatus.PENDING) {
-            throw new IllegalStateException("Only PENDING orders can be cancelled. Current status: " + order.getStatus());
+        if (order.getStatus() != OrderStatus.PENDING 
+                && order.getStatus() != OrderStatus.AWAITING_BROKERAGE 
+                && order.getStatus() != OrderStatus.CONFIRMED) {
+            throw new IllegalStateException("Only orders prior to preparation can be cancelled. Current status: " + order.getStatus());
         }
 
         order.setStatus(OrderStatus.CANCELLED);
         restoreStockForOrder(order);
+
+        // Process independent brokerage refunds for any verified payments
+        cashfreePaymentService.processBrokerageRefundsOnCancellation(order, "Order cancelled by customer");
 
         Order updatedOrder = orderRepository.save(order);
 
@@ -233,7 +243,7 @@ public class OrderService {
                 updatedOrder.getShop().getId()
         );
 
-        return toOrderResponse(updatedOrder);
+        return toOrderResponse(updatedOrder, Role.CUSTOMER);
     }
 
     @Transactional(readOnly = true)
@@ -290,7 +300,7 @@ public class OrderService {
         }
 
         List<OrderResponse> content = orderPage.getContent().stream()
-                .map(this::toOrderResponse)
+                .map(o -> toOrderResponse(o, Role.SHOP_OWNER))
                 .collect(Collectors.toList());
 
         return OrderPageResponse.builder()
@@ -310,7 +320,7 @@ public class OrderService {
         return orderRepository.findAll().stream()
                 .filter(order -> order.getShop().getOwner().getId().equals(owner.getId()))
                 .sorted((a, b) -> b.getCreatedAt().compareTo(a.getCreatedAt()))
-                .map(this::toOrderResponse)
+                .map(o -> toOrderResponse(o, Role.SHOP_OWNER))
                 .collect(Collectors.toList());
     }
 
@@ -323,7 +333,7 @@ public class OrderService {
             throw new AccessDeniedException("You are not authorized to view orders for this shop");
         }
 
-        return toOrderResponse(order);
+        return toOrderResponse(order, Role.SHOP_OWNER);
     }
 
     @Transactional
@@ -339,19 +349,36 @@ public class OrderService {
             throw new IllegalStateException("Only PENDING orders can be confirmed. Current status: " + order.getStatus());
         }
 
-        order.setStatus(OrderStatus.CONFIRMED);
+        // Acceptance moves order to AWAITING_BROKERAGE until both customer and shop payments succeed
+        order.setStatus(OrderStatus.AWAITING_BROKERAGE);
         Order updatedOrder = orderRepository.save(order);
 
+        // Notify customer that shop accepted order and customer brokerage payment is required
         notificationService.createNotification(
                 updatedOrder.getCustomer(),
-                NotificationType.ORDER_CONFIRMED,
-                "Order Confirmed",
-                "Your order has been confirmed.",
+                NotificationType.BROKERAGE_PAYMENT_REQUIRED,
+                "Order Accepted - Brokerage Payment Required",
+                String.format("Shop '%s' accepted your order #%s. Please pay customer brokerage of ₹%s to proceed.",
+                        updatedOrder.getShop().getShopName(),
+                        updatedOrder.getId().toString().substring(0, 8),
+                        updatedOrder.getCustomerBrokerageAmount()),
                 updatedOrder.getId(),
                 updatedOrder.getShop().getId()
         );
 
-        return toOrderResponse(updatedOrder);
+        // Notify shop owner that shop brokerage payment is required
+        notificationService.createNotification(
+                owner,
+                NotificationType.BROKERAGE_PAYMENT_REQUIRED,
+                "Order Accepted - Shop Brokerage Required",
+                String.format("You accepted order #%s. Please pay shop brokerage of ₹%s to unlock customer details and proceed to fulfillment.",
+                        updatedOrder.getId().toString().substring(0, 8),
+                        updatedOrder.getShopBrokerageAmount()),
+                updatedOrder.getId(),
+                updatedOrder.getShop().getId()
+        );
+
+        return toOrderResponse(updatedOrder, Role.SHOP_OWNER);
     }
 
     @Transactional
@@ -363,12 +390,15 @@ public class OrderService {
             throw new AccessDeniedException("You are not authorized to manage orders for this shop");
         }
 
-        if (order.getStatus() != OrderStatus.PENDING) {
-            throw new IllegalStateException("Only PENDING orders can be rejected. Current status: " + order.getStatus());
+        if (order.getStatus() != OrderStatus.PENDING && order.getStatus() != OrderStatus.AWAITING_BROKERAGE) {
+            throw new IllegalStateException("Only PENDING or AWAITING_BROKERAGE orders can be rejected. Current status: " + order.getStatus());
         }
 
         order.setStatus(OrderStatus.REJECTED);
         restoreStockForOrder(order);
+
+        // Process any refunds if brokerage was already paid
+        cashfreePaymentService.processBrokerageRefundsOnCancellation(order, "Order rejected by shop owner");
 
         Order updatedOrder = orderRepository.save(order);
 
@@ -381,7 +411,7 @@ public class OrderService {
                 updatedOrder.getShop().getId()
         );
 
-        return toOrderResponse(updatedOrder);
+        return toOrderResponse(updatedOrder, Role.SHOP_OWNER);
     }
 
     @Transactional
@@ -391,6 +421,10 @@ public class OrderService {
 
         if (!order.getShop().getOwner().getId().equals(owner.getId())) {
             throw new AccessDeniedException("You are not authorized to manage orders for this shop");
+        }
+
+        if (order.getStatus() == OrderStatus.AWAITING_BROKERAGE || !order.isBrokerageFullyPaid()) {
+            throw new IllegalStateException("Cannot start preparing until both customer and shop brokerage payments are verified.");
         }
 
         if (order.getStatus() != OrderStatus.CONFIRMED) {
@@ -409,7 +443,7 @@ public class OrderService {
                 updatedOrder.getShop().getId()
         );
 
-        return toOrderResponse(updatedOrder);
+        return toOrderResponse(updatedOrder, Role.SHOP_OWNER);
     }
 
     @Transactional
@@ -445,7 +479,7 @@ public class OrderService {
                 updatedOrder.getShop().getId()
         );
 
-        return toOrderResponse(updatedOrder);
+        return toOrderResponse(updatedOrder, Role.SHOP_OWNER);
     }
 
     @Transactional
@@ -483,14 +517,18 @@ public class OrderService {
                 updatedOrder.getShop().getId()
         );
 
-        return toOrderResponse(updatedOrder);
+        return toOrderResponse(updatedOrder, Role.SHOP_OWNER);
     }
 
-    private OrderResponse toOrderResponse(Order order) {
+    private OrderResponse toOrderResponse(Order order, Role viewerRole) {
         PickupSlotResponse slotResponse = pickupSlotRepository.findByOrder(order)
                 .map(PickupSlotResponse::fromEntity)
                 .orElse(null);
-        return OrderResponse.fromEntity(order, slotResponse);
+        return OrderResponse.fromEntity(order, slotResponse, viewerRole);
+    }
+
+    private OrderResponse toOrderResponse(Order order) {
+        return toOrderResponse(order, null);
     }
 
     private void restoreStockForOrder(Order order) {

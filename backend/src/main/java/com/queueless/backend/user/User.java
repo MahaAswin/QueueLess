@@ -18,6 +18,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
 @Entity
@@ -57,6 +58,48 @@ public class User {
     @Builder.Default
     @Column(nullable = false, columnDefinition = "integer default 0")
     private int validComplaintCount = 0;
+
+    @Builder.Default
+    @Column(name = "suspension_count", nullable = false, columnDefinition = "integer default 0")
+    private int suspensionCount = 0;
+
+    @Column(name = "terms_accepted_version")
+    private String termsAcceptedVersion;
+
+    @Column(name = "terms_accepted_at")
+    private Instant termsAcceptedAt;
+
+    @Builder.Default
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean emailVerified = false;
+
+    @Column(name = "email_verified_at")
+    private Instant emailVerifiedAt;
+
+    public static final long EMAIL_VERIFICATION_VALIDITY_DAYS = 30L;
+
+    /**
+     * Evaluates whether the user's email verification is currently valid.
+     * Verification is valid only while email is verified, has a recorded verification timestamp,
+     * and the elapsed time since verification is strictly less than 30 days.
+     *
+     * @param now The instant to evaluate against (enables precise boundary testing)
+     * @return true if verified and within 30 days; false otherwise.
+     */
+    public boolean isEmailVerificationValid(Instant now) {
+        if (!emailVerified || emailVerifiedAt == null) {
+            return false;
+        }
+        Instant cutoff = now.minus(EMAIL_VERIFICATION_VALIDITY_DAYS, ChronoUnit.DAYS);
+        return emailVerifiedAt.isAfter(cutoff);
+    }
+
+    /**
+     * Default convenience check against the current system instant.
+     */
+    public boolean isEmailVerificationValid() {
+        return isEmailVerificationValid(Instant.now());
+    }
 
 
     @Column(nullable = false, updatable = false)

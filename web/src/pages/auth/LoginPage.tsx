@@ -1,22 +1,75 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { Mail, Lock, ArrowRight, AlertCircle, CloudLightning } from 'lucide-react';
+import { Mail, Lock, ArrowRight, CloudLightning } from 'lucide-react';
+import axios from 'axios';
 import { useAuth } from '../../context/AuthContext';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { getRoleHomeRoute, isRouteAllowedForRole } from '../../utils/auth';
 import { getApiErrorMessage } from '../../utils/errors';
+import { AuthErrorModal, type AuthErrorCategory } from '../../components/auth/AuthErrorModal';
+import { EmailOtpVerification } from '../../components/auth/EmailOtpVerification';
+import { ShopApprovalStatusCard } from '../../components/auth/ShopApprovalStatusCard';
+import { SuspendedAccountScreen } from './SuspendedAccountScreen';
+import type { AuthResponse, EmailOtpPurpose } from '../../types/auth.types';
+
+type AuthStep = 'CREDENTIALS' | 'OTP_VERIFICATION' | 'SHOP_PENDING' | 'SHOP_REJECTED' | 'SUSPENDED';
 
 export const LoginPage: React.FC = () => {
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
+  const [authStep, setAuthStep] = useState<AuthStep>('CREDENTIALS');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitSeconds, setSubmitSeconds] = useState(0);
+
+  // OTP Journey State
+  const [otpEmail, setOtpEmail] = useState('');
+  const [otpMaskedEmail, setOtpMaskedEmail] = useState('');
+  const [otpPurpose, setOtpPurpose] = useState<EmailOtpPurpose>('CUSTOMER_LOGIN');
+  const [otpCooldown, setOtpCooldown] = useState(60);
+  const [suspendedEmail, setSuspendedEmail] = useState('');
+
+  // Shop Approval Journey State
+  const [shopStatusData, setShopStatusData] = useState<{
+    shopName?: string;
+    shopStatus?: 'PENDING' | 'INACTIVE' | 'REJECTED';
+    message?: string;
+  }>({});
+
+  const [errorModal, setErrorModal] = useState<{
+    isOpen: boolean;
+    category: AuthErrorCategory;
+    title: string;
+    message: string;
+  }>({
+    isOpen: false,
+    category: 'INVALID_CREDENTIALS',
+    title: '',
+    message: '',
+  });
+
+  const emailInputRef = useRef<HTMLInputElement>(null);
+  const passwordInputRef = useRef<HTMLInputElement>(null);
+
+  // Auto-transition to OTP if redirected from registration or unverified session
+  useEffect(() => {
+    const state = location.state as any;
+    if (state?.email) {
+      setEmail(state.email);
+    }
+    if (state?.verifyRequired && state?.email) {
+      setOtpEmail(state.email);
+      setOtpMaskedEmail(state.maskedEmail || state.email);
+      setOtpPurpose(state.role === 'SHOP_OWNER' ? 'SHOP_OWNER_LOGIN' : 'CUSTOMER_LOGIN');
+      setOtpCooldown(state.cooldownSeconds || 60);
+      setAuthStep('OTP_VERIFICATION');
+    }
+  }, [location.state]);
 
   useEffect(() => {
     let timer: any = null;
@@ -35,34 +88,321 @@ export const LoginPage: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setErrorMsg(null);
+    setFieldErrors({});
 
-    if (!email || !password) {
-      setErrorMsg('Please enter both email and password.');
+    const trimmedEmail = email.trim();
+
+    // 1. Client-side Pre-Validation for immediate, specific feedback
+    if (!trimmedEmail) {
+      setFieldErrors({ email: 'Please enter your email address' });
+      setErrorModal({
+        isOpen: true,
+        category: 'VALIDATION_ERROR',
+        title: 'Email Address Required',
+        message: 'Please enter your email address to sign in to your QueueLess account.',
+      });
       return;
     }
 
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(trimmedEmail)) {
+      setFieldErrors({ email: 'Please enter a valid email address' });
+      setErrorModal({
+        isOpen: true,
+        category: 'EMAIL_NOT_FOUND',
+        title: 'Invalid Email Format',
+        message: 'The email address format looks incorrect. A valid email should look like "name@example.com".',
+      });
+      return;
+    }
+
+    if (!password) {
+      setFieldErrors({ password: 'Please enter your password' });
+      setErrorModal({
+        isOpen: true,
+        category: 'VALIDATION_ERROR',
+        title: 'Password Required',
+        message: 'Please enter your password to sign in to your QueueLess account.',
+      });
+      return;
+    }
+
+    // 2. Perform Login Request
     try {
       setIsSubmitting(true);
-      const user = await login({ email: email.trim(), password });
+      const response = await login({ email: trimmedEmail, password });
 
-      // Role-safe navigation: only honor requested path if permissible for authenticated role
-      const roleHome = getRoleHomeRoute(user.role);
-      const targetPath = (from && isRouteAllowedForRole(from, user.role))
-        ? from
-        : roleHome;
+      // Step: Suspended or Permanently Banned
+      if (response.status === 'SUSPENDED' || response.status === 'PERMANENTLY_BANNED') {
+        setSuspendedEmail(response.email || trimmedEmail);
+        setAuthStep('SUSPENDED');
+        return;
+      }
 
-      navigate(targetPath, { replace: true });
+      // Step A: Email Verification Required
+      if (response.status === 'EMAIL_VERIFICATION_REQUIRED') {
+        setOtpEmail(response.email || trimmedEmail);
+        setOtpMaskedEmail(response.maskedEmail || trimmedEmail);
+        setOtpPurpose(response.role === 'SHOP_OWNER' ? 'SHOP_OWNER_LOGIN' : 'CUSTOMER_LOGIN');
+        setOtpCooldown(response.cooldownSeconds || 60);
+        setAuthStep('OTP_VERIFICATION');
+        return;
+      }
+
+      // Step B: Shop Owner with pending approval shop
+      if (response.status === 'SHOP_PENDING_APPROVAL') {
+        setShopStatusData({
+          shopName: response.shopName,
+          shopStatus: 'PENDING',
+          message: response.message,
+        });
+        setAuthStep('SHOP_PENDING');
+        return;
+      }
+
+      // Step C: Shop Owner with rejected/inactive shop
+      if (response.status === 'SHOP_REJECTED') {
+        setShopStatusData({
+          shopName: response.shopName,
+          shopStatus: 'INACTIVE',
+          message: response.message,
+        });
+        setAuthStep('SHOP_REJECTED');
+        return;
+      }
+
+      // Step D: Normal Success -> Role-safe navigation
+      if (response.user) {
+        const roleHome = getRoleHomeRoute(response.user.role);
+        const targetPath = (from && isRouteAllowedForRole(from, response.user.role))
+          ? from
+          : roleHome;
+
+        navigate(targetPath, { replace: true });
+      }
     } catch (err: unknown) {
-      setErrorMsg(getApiErrorMessage(err, 'Invalid email or password. Please check your credentials or create an account.'));
+      const axiosError = axios.isAxiosError(err) ? err : null;
+      const responseData = axiosError?.response?.data as { message?: string; error?: string } | undefined;
+      const rawMessage = responseData?.message || responseData?.error || '';
+      const status = axiosError?.response?.status;
+      const lowerMsg = rawMessage.toLowerCase();
+
+      // Network / Cold start timeout
+      if (!axiosError?.response) {
+        const isTimeout = axiosError?.code === 'ECONNABORTED' || axiosError?.message?.includes('timeout');
+        setErrorModal({
+          isOpen: true,
+          category: 'NETWORK_ERROR',
+          title: isTimeout ? 'Server Taking Longer to Respond' : 'Connection Error',
+          message: isTimeout
+            ? 'The server took too long to respond. The free-tier cloud instance may be waking up from sleep. Please wait a moment and try again.'
+            : 'Unable to reach the QueueLess server. Please check your network connection and try again.',
+        });
+        return;
+      }
+
+      // 1. Email Delivery / SMTP Failure (Status 503 or EMAIL_DELIVERY_FAILED)
+      if (
+        status === 503 ||
+        responseData?.error === 'EMAIL_DELIVERY_FAILED' ||
+        lowerMsg.includes('unconfigured') ||
+        lowerMsg.includes('smtp') ||
+        lowerMsg.includes('unable to deliver') ||
+        lowerMsg.includes('verification email')
+      ) {
+        setErrorModal({
+          isOpen: true,
+          category: 'EMAIL_DELIVERY_ERROR',
+          title: 'Unable to Send Verification Code',
+          message:
+            'We couldn’t send your verification code email right now due to a temporary service delay. Please wait a moment and try again.',
+        });
+        return;
+      }
+
+      // 2. Account Suspended / Banned
+      const respAny = responseData as any;
+      if (
+        status === 403 ||
+        respAny?.error === 'ACCOUNT_SUSPENDED' ||
+        respAny?.status === 'SUSPENDED' ||
+        respAny?.status === 'PERMANENTLY_BANNED' ||
+        lowerMsg.includes('suspended') ||
+        lowerMsg.includes('permanently banned')
+      ) {
+        setSuspendedEmail(trimmedEmail);
+        setAuthStep('SUSPENDED');
+        return;
+      }
+
+      // 3. Password Incorrect
+      if (
+        responseData?.error === 'INCORRECT_PASSWORD' ||
+        lowerMsg.includes('incorrect password') ||
+        lowerMsg.includes('bad credentials')
+      ) {
+        setFieldErrors({ password: 'Incorrect password. Please try again.' });
+        setErrorModal({
+          isOpen: true,
+          category: 'WRONG_PASSWORD',
+          title: 'Incorrect Password',
+          message: 'The password you entered is incorrect. Please check your password and try again.',
+        });
+        return;
+      }
+
+      // 4. Email / Account Not Found (Explicit checks only - no broad "email" substring match!)
+      if (
+        responseData?.error === 'ACCOUNT_NOT_FOUND' ||
+        lowerMsg.includes('no account found') ||
+        lowerMsg.includes('no account registered') ||
+        lowerMsg.includes('user not found') ||
+        lowerMsg.includes('no user account')
+      ) {
+        setFieldErrors({ email: 'No account found with this email' });
+        setErrorModal({
+          isOpen: true,
+          category: 'EMAIL_NOT_FOUND',
+          title: 'Incorrect Email Address',
+          message: `We couldn't find a QueueLess account registered with "${trimmedEmail}". Please check for spelling mistakes or create a new account.`,
+        });
+        return;
+      }
+
+      // 5. General 401 / Invalid Credentials
+      if (status === 401) {
+        setFieldErrors({
+          email: 'Please check your email',
+          password: 'Please check your password',
+        });
+        setErrorModal({
+          isOpen: true,
+          category: 'INVALID_CREDENTIALS',
+          title: 'Sign In Failed',
+          message: rawMessage || 'The email address or password you entered is incorrect. Please check both fields and try again.',
+        });
+        return;
+      }
+
+      // General fallback
+      const friendlyMsg = getApiErrorMessage(err, 'Unable to sign in. Please verify your credentials and try again.');
+      setErrorModal({
+        isOpen: true,
+        category: 'INVALID_CREDENTIALS',
+        title: 'Sign In Failed',
+        message: friendlyMsg,
+      });
     } finally {
       setIsSubmitting(false);
     }
   };
 
+  const handleOtpSuccess = (response: AuthResponse) => {
+    // If shop owner with pending approval shop:
+    if (response.status === 'SHOP_PENDING_APPROVAL') {
+      setShopStatusData({
+        shopName: response.shopName,
+        shopStatus: 'PENDING',
+        message: response.message,
+      });
+      setAuthStep('SHOP_PENDING');
+      return;
+    }
+
+    // If shop owner with rejected shop:
+    if (response.status === 'SHOP_REJECTED') {
+      setShopStatusData({
+        shopName: response.shopName,
+        shopStatus: 'INACTIVE',
+        message: response.message,
+      });
+      setAuthStep('SHOP_REJECTED');
+      return;
+    }
+
+    // Verified & Approved: Navigate to role home
+    const role = response.user?.role || (otpPurpose === 'SHOP_OWNER_LOGIN' ? 'SHOP_OWNER' : 'CUSTOMER');
+    const roleHome = getRoleHomeRoute(role);
+    const targetPath = (from && isRouteAllowedForRole(from, role)) ? from : roleHome;
+    navigate(targetPath, { replace: true });
+  };
+
+  const handleTryAgain = () => {
+    if (errorModal.category === 'EMAIL_NOT_FOUND') {
+      emailInputRef.current?.focus();
+      emailInputRef.current?.select();
+    } else if (errorModal.category === 'WRONG_PASSWORD') {
+      setPassword('');
+      passwordInputRef.current?.focus();
+    } else {
+      passwordInputRef.current?.focus();
+    }
+  };
+
+  // ============================================================
+  // CONDITIONAL RENDER: SUSPENDED / BANNED SCREEN
+  // ============================================================
+  if (authStep === 'SUSPENDED') {
+    return (
+      <SuspendedAccountScreen
+        email={suspendedEmail || email.trim()}
+        onBackToLogin={() => setAuthStep('CREDENTIALS')}
+      />
+    );
+  }
+
+  // ============================================================
+  // CONDITIONAL RENDER: OTP VERIFICATION SCREEN
+  // ============================================================
+  if (authStep === 'OTP_VERIFICATION') {
+    return (
+      <EmailOtpVerification
+        email={otpEmail || email.trim()}
+        maskedEmail={otpMaskedEmail}
+        purpose={otpPurpose}
+        initialCooldown={otpCooldown}
+        onSuccess={handleOtpSuccess}
+        onBack={() => setAuthStep('CREDENTIALS')}
+      />
+    );
+  }
+
+  // ============================================================
+  // CONDITIONAL RENDER: SHOP PENDING REVIEW SCREEN
+  // ============================================================
+  if (authStep === 'SHOP_PENDING') {
+    return (
+      <ShopApprovalStatusCard
+        status="PENDING"
+        shopName={shopStatusData.shopName}
+        email={otpEmail || email}
+        message={shopStatusData.message}
+        onBackToLogin={() => setAuthStep('CREDENTIALS')}
+      />
+    );
+  }
+
+  // ============================================================
+  // CONDITIONAL RENDER: SHOP REJECTED SCREEN
+  // ============================================================
+  if (authStep === 'SHOP_REJECTED') {
+    return (
+      <ShopApprovalStatusCard
+        status="REJECTED"
+        shopName={shopStatusData.shopName}
+        email={otpEmail || email}
+        message={shopStatusData.message}
+        onBackToLogin={() => setAuthStep('CREDENTIALS')}
+      />
+    );
+  }
+
+  // ============================================================
+  // DEFAULT RENDER: STANDARD CREDENTIALS FORM
+  // ============================================================
   return (
     <div>
-      <div style={{ marginBottom: 32 }}>
+      <div style={{ marginBottom: 28 }}>
         <h2 style={{ fontSize: 26, fontWeight: 800, marginBottom: 8, color: 'var(--color-text-main)' }}>
           Welcome back
         </h2>
@@ -71,45 +411,39 @@ export const LoginPage: React.FC = () => {
         </p>
       </div>
 
-      {errorMsg && (
-        <div
-          style={{
-            backgroundColor: 'var(--color-error-bg)',
-            border: '1px solid var(--color-error-border)',
-            borderRadius: 'var(--radius-md)',
-            padding: '12px 14px',
-            marginBottom: 20,
-            display: 'flex',
-            alignItems: 'center',
-            gap: 10,
-            color: 'var(--color-error)',
-            fontSize: 13.5,
-          }}
-        >
-          <AlertCircle size={18} style={{ flexShrink: 0 }} />
-          <span>{errorMsg}</span>
-        </div>
-      )}
-
-      <form onSubmit={handleSubmit}>
+      <form onSubmit={handleSubmit} noValidate>
         <Input
+          ref={emailInputRef}
           label="Email Address"
           type="email"
-          placeholder="name@example.com"
+          placeholder="e.g. user@example.com"
           value={email}
-          onChange={(e) => setEmail(e.target.value)}
+          onChange={(e) => {
+            setEmail(e.target.value);
+            if (fieldErrors.email) {
+              setFieldErrors((prev) => ({ ...prev, email: undefined }));
+            }
+          }}
+          error={fieldErrors.email}
           leftIcon={<Mail size={17} />}
-          required
+          autoComplete="email"
         />
 
         <Input
+          ref={passwordInputRef}
           label="Password"
           type="password"
           placeholder="••••••••"
           value={password}
-          onChange={(e) => setPassword(e.target.value)}
+          onChange={(e) => {
+            setPassword(e.target.value);
+            if (fieldErrors.password) {
+              setFieldErrors((prev) => ({ ...prev, password: undefined }));
+            }
+          }}
+          error={fieldErrors.password}
           leftIcon={<Lock size={17} />}
-          required
+          autoComplete="current-password"
         />
 
         <Button
@@ -143,7 +477,7 @@ export const LoginPage: React.FC = () => {
             <CloudLightning size={16} className="pulse-lightning" style={{ flexShrink: 0 }} />
             <span>
               {submitSeconds >= 5
-                ? 'Waking up secure cloud server (Render free tier). Hang tight!'
+                ? 'Waking up secure cloud server. Hang tight!'
                 : 'Connecting to QueueLess server... Please wait a moment.'}
             </span>
           </div>
@@ -156,6 +490,18 @@ export const LoginPage: React.FC = () => {
           Create an Account
         </Link>
       </div>
+
+      {/* Relevant Separate Pop-Up Error Modal */}
+      <AuthErrorModal
+        isOpen={errorModal.isOpen}
+        onClose={() => setErrorModal((prev) => ({ ...prev, isOpen: false }))}
+        category={errorModal.category}
+        title={errorModal.title}
+        message={errorModal.message}
+        emailEntered={email.trim()}
+        onTryAgain={handleTryAgain}
+        onNavigateRegister={() => navigate('/register')}
+      />
     </div>
   );
 };

@@ -2,6 +2,7 @@ package com.queueless.backend.order;
 
 public enum OrderStatus {
     PENDING,
+    AWAITING_BROKERAGE,
     CONFIRMED,
     REJECTED,
     PREPARING,

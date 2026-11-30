@@ -17,6 +17,7 @@ import {
   ExternalLink,
   Tag,
   ShieldAlert,
+  FileText,
 } from 'lucide-react';
 import { Button } from '../../../components/ui/Button';
 import { Badge } from '../../../components/ui/Badge';
@@ -439,6 +440,144 @@ export const ShopDetailsModal: React.FC<ShopDetailsModalProps> = ({
               )}
             </div>
           </div>
+
+          {/* Owner KYC Verification Documents (if present) */}
+          {(shop.ownerPhotoUrl || shop.ownerAadhaarNumber || shop.ownerAadhaarImageUrl || shop.ownerPanNumber || shop.ownerPanImageUrl) && (
+            <div
+              style={{
+                padding: '16px 18px',
+                borderRadius: 14,
+                border: '1px solid var(--color-border)',
+                backgroundColor: 'var(--color-surface)',
+                boxShadow: 'var(--shadow-xs)',
+              }}
+            >
+              <div
+                style={{
+                  fontSize: 13,
+                  fontWeight: 800,
+                  color: 'var(--color-primary)',
+                  fontFamily: 'var(--font-heading)',
+                  marginBottom: 14,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                }}
+              >
+                <div
+                  style={{
+                    width: 28,
+                    height: 28,
+                    borderRadius: '50%',
+                    backgroundColor: 'var(--color-tint)',
+                    border: '1px solid var(--color-tint-border)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <ShieldCheck size={15} color="var(--color-primary)" />
+                </div>
+                <span>Owner KYC Documents</span>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16 }}>
+                {/* Owner Photo */}
+                {shop.ownerPhotoUrl && (
+                  <div>
+                    <span style={{ fontSize: 10.5, fontWeight: 700, color: 'var(--color-text-muted)', textTransform: 'uppercase' }}>
+                      Owner Photograph
+                    </span>
+                    <div style={{ marginTop: 6 }}>
+                      <img
+                        src={shop.ownerPhotoUrl}
+                        alt="Owner"
+                        style={{ width: 80, height: 80, borderRadius: '50%', objectFit: 'cover', border: '2px solid var(--color-border)' }}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {/* Aadhaar Details */}
+                {(shop.ownerAadhaarNumber || shop.ownerAadhaarImageUrl) && (
+                  <div>
+                    <span style={{ fontSize: 10.5, fontWeight: 700, color: 'var(--color-text-muted)', textTransform: 'uppercase' }}>
+                      Aadhaar Verification
+                    </span>
+                    {shop.ownerAadhaarNumber && (
+                      <div style={{ fontSize: 13, fontWeight: 700, fontFamily: 'monospace', color: 'var(--color-text)', marginTop: 2 }}>
+                        {shop.ownerAadhaarNumber}
+                      </div>
+                    )}
+                    {shop.ownerAadhaarImageUrl && (
+                      <div style={{ marginTop: 6 }}>
+                        {shop.ownerAadhaarImageUrl.startsWith('data:application/pdf') || shop.ownerAadhaarImageUrl.toLowerCase().includes('.pdf') ? (
+                          <a
+                            href={shop.ownerAadhaarImageUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="btn btn-outline btn-sm"
+                            style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12 }}
+                          >
+                            <FileText size={14} color="#DC2626" />
+                            <span>View Aadhaar PDF Document</span>
+                            <ExternalLink size={12} />
+                          </a>
+                        ) : (
+                          <a href={shop.ownerAadhaarImageUrl} target="_blank" rel="noreferrer">
+                            <img
+                              src={shop.ownerAadhaarImageUrl}
+                              alt="Aadhaar Document"
+                              style={{ maxWidth: 180, maxHeight: 100, borderRadius: 8, border: '1px solid var(--color-border)', objectFit: 'contain' }}
+                            />
+                          </a>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* PAN Details */}
+                {(shop.ownerPanNumber || shop.ownerPanImageUrl) && (
+                  <div>
+                    <span style={{ fontSize: 10.5, fontWeight: 700, color: 'var(--color-text-muted)', textTransform: 'uppercase' }}>
+                      PAN Card Verification
+                    </span>
+                    {shop.ownerPanNumber && (
+                      <div style={{ fontSize: 13, fontWeight: 700, fontFamily: 'monospace', color: 'var(--color-text)', marginTop: 2 }}>
+                        {shop.ownerPanNumber}
+                      </div>
+                    )}
+                    {shop.ownerPanImageUrl && (
+                      <div style={{ marginTop: 6 }}>
+                        {shop.ownerPanImageUrl.startsWith('data:application/pdf') || shop.ownerPanImageUrl.toLowerCase().includes('.pdf') ? (
+                          <a
+                            href={shop.ownerPanImageUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="btn btn-outline btn-sm"
+                            style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12 }}
+                          >
+                            <FileText size={14} color="#DC2626" />
+                            <span>View PAN PDF Document</span>
+                            <ExternalLink size={12} />
+                          </a>
+                        ) : (
+                          <a href={shop.ownerPanImageUrl} target="_blank" rel="noreferrer">
+                            <img
+                              src={shop.ownerPanImageUrl}
+                              alt="PAN Document"
+                              style={{ maxWidth: 180, maxHeight: 100, borderRadius: 8, border: '1px solid var(--color-border)', objectFit: 'contain' }}
+                            />
+                          </a>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
 
           {/* Location & Schedule Card */}
           <div

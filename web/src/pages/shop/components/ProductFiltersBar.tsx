@@ -1,12 +1,13 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Search, X, SlidersHorizontal, ArrowUpDown } from 'lucide-react';
 import {
-  PRODUCT_CATEGORIES,
   PRODUCT_CATEGORY_LABELS,
+  getRelevantProductCategories,
   type ProductCategory,
   type ProductAvailabilityFilter,
   type ProductSortOption,
 } from '../../../types/product.types';
+import type { ShopCategory } from '../../../types/shop.types';
 
 interface ProductFiltersBarProps {
   searchQuery: string;
@@ -20,6 +21,7 @@ interface ProductFiltersBarProps {
   totalCount: number;
   filteredCount: number;
   onClearFilters: () => void;
+  shopCategory?: ShopCategory;
 }
 
 export const ProductFiltersBar: React.FC<ProductFiltersBarProps> = ({
@@ -34,12 +36,17 @@ export const ProductFiltersBar: React.FC<ProductFiltersBarProps> = ({
   totalCount,
   filteredCount,
   onClearFilters,
+  shopCategory,
 }) => {
   const isFiltered =
     searchQuery.trim() !== '' ||
     categoryFilter !== 'ALL' ||
     availabilityFilter !== 'ALL' ||
     sortBy !== 'NAME_ASC';
+
+  const relevantCategories = useMemo(() => {
+    return getRelevantProductCategories(shopCategory);
+  }, [shopCategory]);
 
   return (
     <div
@@ -131,7 +138,7 @@ export const ProductFiltersBar: React.FC<ProductFiltersBarProps> = ({
               }}
             >
               <option value="ALL">All Categories</option>
-              {PRODUCT_CATEGORIES.map((cat) => (
+              {relevantCategories.map((cat) => (
                 <option key={cat} value={cat}>
                   {PRODUCT_CATEGORY_LABELS[cat] || cat}
                 </option>

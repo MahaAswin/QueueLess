@@ -34,6 +34,24 @@ public class AuthController {
         return ResponseEntity.ok(response);
     }
 
+    @PostMapping("/verify-otp")
+    public ResponseEntity<AuthResponse> verifyEmailOtp(@Valid @RequestBody com.queueless.backend.auth.dto.VerifyEmailOtpRequest request) {
+        AuthResponse response = authService.verifyEmailOtp(request);
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/resend-otp")
+    public ResponseEntity<AuthResponse> resendEmailOtp(@Valid @RequestBody com.queueless.backend.auth.dto.ResendEmailOtpRequest request) {
+        AuthResponse response = authService.resendEmailOtp(request);
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/send-registration-otp")
+    public ResponseEntity<AuthResponse> sendRegistrationOtp(@Valid @RequestBody com.queueless.backend.auth.dto.SendRegistrationOtpRequest request) {
+        AuthResponse response = authService.sendRegistrationOtp(request);
+        return ResponseEntity.ok(response);
+    }
+
     @PostMapping("/refresh")
     public ResponseEntity<AuthResponse> refreshToken(@Valid @RequestBody RefreshTokenRequest request) {
         AuthResponse response = authService.refreshToken(request);

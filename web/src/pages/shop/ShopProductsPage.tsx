@@ -54,6 +54,10 @@ export const ShopProductsPage: React.FC = () => {
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [deletingProduct, setDeletingProduct] = useState<Product | null>(null);
 
+  // Current shop category for context-aware product categories
+  const currentShop = shops.find((s) => s.id === selectedShopId);
+  const shopCategory = currentShop?.category;
+
   // Open Create Modal
   const openCreateModal = () => {
     setEditingProduct(null);
@@ -237,6 +241,7 @@ export const ShopProductsPage: React.FC = () => {
             totalCount={products.length}
             filteredCount={filteredProducts.length}
             onClearFilters={clearFilters}
+            shopCategory={shopCategory}
           />
 
           {/* Filtered Empty State */}
@@ -297,6 +302,7 @@ export const ShopProductsPage: React.FC = () => {
         onSubmit={handleFormSubmit}
         editingProduct={editingProduct}
         submitting={actionLoading}
+        shopCategory={shopCategory}
       />
 
       {/* Delete Confirmation Modal */}

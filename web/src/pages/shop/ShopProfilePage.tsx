@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Store, Plus, CheckCircle2, AlertCircle, Save, RotateCcw } from 'lucide-react';
 import { useShopOwnerProfile } from './hooks/useShopOwnerProfile';
 import { OwnerAccountCard } from './components/OwnerAccountCard';
@@ -31,6 +32,14 @@ export const ShopProfilePage: React.FC = () => {
   } = useShopOwnerProfile();
 
   const [createModalOpen, setCreateModalOpen] = useState(false);
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  useEffect(() => {
+    if (searchParams.get('register') === 'true' || searchParams.get('action') === 'register') {
+      setCreateModalOpen(true);
+      setSearchParams({}, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
 
   const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

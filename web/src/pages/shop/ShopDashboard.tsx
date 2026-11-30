@@ -64,6 +64,7 @@ export const ShopDashboard: React.FC = () => {
   };
   const statusBreakdown = data?.statusBreakdown || {
     PENDING: 0,
+    AWAITING_BROKERAGE: 0,
     CONFIRMED: 0,
     ACCEPTED: 0,
     PREPARING: 0,

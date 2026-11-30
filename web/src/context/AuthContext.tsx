@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import type { User, Role, LoginPayload, RegisterPayload } from '../types/auth.types';
+import type { User, Role, LoginPayload, RegisterPayload, AuthResponse, VerifyOtpPayload } from '../types/auth.types';
 import { authService } from '../services/authService';
 import { tokenStorage } from '../utils/storage';
 
@@ -8,7 +8,8 @@ interface AuthContextType {
   role: Role | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  login: (payload: LoginPayload) => Promise<User>;
+  login: (payload: LoginPayload) => Promise<AuthResponse>;
+  verifyOtp: (payload: VerifyOtpPayload) => Promise<AuthResponse>;
   register: (payload: RegisterPayload) => Promise<User>;
   logout: () => Promise<void>;
   checkAuthSession: () => Promise<boolean>;
@@ -69,14 +70,32 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, [checkAuthSession]);
 
-  const login = async (payload: LoginPayload): Promise<User> => {
+  const login = async (payload: LoginPayload): Promise<AuthResponse> => {
     setIsLoading(true);
     try {
       const response = await authService.login(payload);
-      setUser(response.user);
-      setIsAuthenticated(true);
+      if (response.user && response.accessToken) {
+        setUser(response.user);
+        setIsAuthenticated(true);
+      }
       setIsLoading(false);
-      return response.user;
+      return response;
+    } catch (error) {
+      setIsLoading(false);
+      throw error;
+    }
+  };
+
+  const verifyOtp = async (payload: VerifyOtpPayload): Promise<AuthResponse> => {
+    setIsLoading(true);
+    try {
+      const response = await authService.verifyOtp(payload);
+      if (response.user && response.accessToken) {
+        setUser(response.user);
+        setIsAuthenticated(true);
+      }
+      setIsLoading(false);
+      return response;
     } catch (error) {
       setIsLoading(false);
       throw error;
@@ -87,10 +106,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setIsLoading(true);
     try {
       const response = await authService.register(payload);
-      setUser(response.user);
-      setIsAuthenticated(true);
+      if (response.user && response.accessToken) {
+        setUser(response.user);
+        setIsAuthenticated(true);
+      }
       setIsLoading(false);
-      return response.user;
+      return response.user || ({ ...payload, id: 'temp' } as User);
     } catch (error) {
       setIsLoading(false);
       throw error;
@@ -127,6 +148,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isAuthenticated,
         isLoading,
         login,
+        verifyOtp,
         register,
         logout,
         checkAuthSession,

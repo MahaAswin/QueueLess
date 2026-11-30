@@ -32,6 +32,14 @@ public class ShopResponse {
     private Double latitude;
     private Double longitude;
 
+    private String ownerAadhaarNumber;
+    private String ownerAadhaarImageUrl;
+    private String ownerPanNumber;
+    private String ownerPanImageUrl;
+    private String ownerPhotoUrl;
+    private String ownerName;
+    private String email;
+
     @JsonFormat(pattern = "HH:mm[:ss]")
     private LocalTime openingTime;
 
@@ -55,6 +63,13 @@ public class ShopResponse {
                 .city(shop.getCity())
                 .latitude(shop.getLatitude())
                 .longitude(shop.getLongitude())
+                .ownerAadhaarNumber(shop.getOwnerAadhaarNumber())
+                .ownerAadhaarImageUrl(shop.getOwnerAadhaarImageUrl())
+                .ownerPanNumber(shop.getOwnerPanNumber())
+                .ownerPanImageUrl(shop.getOwnerPanImageUrl())
+                .ownerPhotoUrl(shop.getOwnerPhotoUrl())
+                .ownerName(shop.getOwnerName() != null ? shop.getOwnerName() : (shop.getOwner() != null ? shop.getOwner().getFullName() : null))
+                .email(shop.getEmail() != null ? shop.getEmail() : (shop.getOwner() != null ? shop.getOwner().getEmail() : null))
                 .openingTime(shop.getOpeningTime())
                 .closingTime(shop.getClosingTime())
                 .status(shop.getStatus())

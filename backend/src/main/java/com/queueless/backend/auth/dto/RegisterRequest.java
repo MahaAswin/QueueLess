@@ -34,4 +34,7 @@ public class RegisterRequest {
 
     @NotNull(message = "Role is required")
     private Role role;
+
+    @Builder.Default
+    private Boolean termsAccepted = true;
 }

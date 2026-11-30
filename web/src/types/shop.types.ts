@@ -74,6 +74,11 @@ export interface Shop {
   totalOrdersCount?: number;
   imageUrl?: string;
   ownerId?: string;
+  ownerAadhaarNumber?: string;
+  ownerAadhaarImageUrl?: string;
+  ownerPanNumber?: string;
+  ownerPanImageUrl?: string;
+  ownerPhotoUrl?: string;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -84,13 +89,20 @@ export interface CreateShopPayload {
   description?: string;
   category: ShopCategory;
   phone: string;
+  email?: string;
   address: string;
   city: string;
-  latitude: number;
-  longitude: number;
+  latitude?: number;
+  longitude?: number;
   openingTime: string;
   closingTime: string;
   imageUrl?: string;
+  ownerName?: string;
+  ownerAadhaarNumber?: string;
+  ownerAadhaarImageUrl?: string;
+  ownerPanNumber?: string;
+  ownerPanImageUrl?: string;
+  ownerPhotoUrl?: string;
 }
 
 export interface UpdateShopPayload {
@@ -99,6 +111,7 @@ export interface UpdateShopPayload {
   description?: string;
   category?: ShopCategory;
   phone?: string;
+  email?: string;
   address?: string;
   city?: string;
   latitude?: number;
@@ -107,6 +120,12 @@ export interface UpdateShopPayload {
   closingTime?: string;
   imageUrl?: string;
   status?: ShopStatus;
+  ownerName?: string;
+  ownerAadhaarNumber?: string;
+  ownerAadhaarImageUrl?: string;
+  ownerPanNumber?: string;
+  ownerPanImageUrl?: string;
+  ownerPhotoUrl?: string;
 }
 
 export interface NearbyShop extends Shop {
