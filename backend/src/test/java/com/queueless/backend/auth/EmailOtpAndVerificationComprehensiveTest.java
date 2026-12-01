@@ -1,5 +1,7 @@
 package com.queueless.backend.auth;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.queueless.backend.auth.dto.*;
 import com.queueless.backend.common.EmailDeliveryException;
 import com.queueless.backend.common.InvalidCredentialsException;
@@ -10,8 +12,6 @@ import com.queueless.backend.user.AccountStatus;
 import com.queueless.backend.user.Role;
 import com.queueless.backend.user.User;
 import com.queueless.backend.user.UserRepository;
-import jakarta.mail.Session;
-import jakarta.mail.internet.MimeMessage;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -20,12 +20,10 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.mail.MailAuthenticationException;
-import org.springframework.mail.MailSendException;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -34,16 +32,20 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
 
-import javax.net.ssl.SSLException;
 import java.io.PrintWriter;
 import java.io.StringWriter;
-import java.net.SocketTimeoutException;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.net.http.HttpTimeoutException;
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
-import java.util.Properties;
 import java.util.UUID;
+import java.util.concurrent.Flow;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -122,159 +124,204 @@ class EmailOtpAndVerificationComprehensiveTest {
     }
 
     @Nested
-    @DisplayName("2. Brevo SMTP Email Delivery & Template Tests")
+    @DisplayName("2. Brevo HTTPS Transactional Email API & Template Tests")
     class EmailServiceTests {
 
         @Mock
-        private JavaMailSender mailSender;
+        private HttpClient httpClient;
 
-        @InjectMocks
+        @Mock
+        private HttpResponse<String> httpResponse;
+
         private EmailService emailService;
+        private final ObjectMapper objectMapper = new ObjectMapper();
 
         @BeforeEach
         void setUp() {
-            ReflectionTestUtils.setField(emailService, "smtpHost", "smtp-relay.brevo.com");
-            ReflectionTestUtils.setField(emailService, "smtpPort", 587);
-            ReflectionTestUtils.setField(emailService, "smtpLogin", "login@smtp-brevo.com");
-            ReflectionTestUtils.setField(emailService, "smtpKey", "xsmtpsib-secret-test-key");
-            ReflectionTestUtils.setField(emailService, "brevoSenderEmail", "queueless-contact@gmail.com");
+            emailService = new EmailService();
+            ReflectionTestUtils.setField(emailService, "httpClient", httpClient);
+            ReflectionTestUtils.setField(emailService, "brevoApiUrl", "https://api.brevo.com/v3/smtp/email");
+            ReflectionTestUtils.setField(emailService, "brevoApiKey", "xkeysib-test-key-12345");
+            ReflectionTestUtils.setField(emailService, "brevoSenderEmail", "queueless.contact@gmail.com");
             ReflectionTestUtils.setField(emailService, "brevoSenderName", "QueueLess");
             ReflectionTestUtils.setField(emailService, "mockMode", false);
         }
 
+        private String readRequestBody(HttpRequest request) {
+            StringBuilder sb = new StringBuilder();
+            request.bodyPublisher().ifPresent(publisher -> publisher.subscribe(new Flow.Subscriber<>() {
+                @Override
+                public void onSubscribe(Flow.Subscription subscription) {
+                    subscription.request(Long.MAX_VALUE);
+                }
+
+                @Override
+                public void onNext(ByteBuffer item) {
+                    sb.append(StandardCharsets.UTF_8.decode(item));
+                }
+
+                @Override
+                public void onError(Throwable throwable) {
+                }
+
+                @Override
+                public void onComplete() {
+                }
+            }));
+            return sb.toString();
+        }
+
         @Test
-        @DisplayName("Customer OTP email dispatches via JavaMailSender preserving queueless-contact@gmail.com sender")
-        void shouldDispatchCustomerLoginEmailViaBrevoSmtp() throws Exception {
-            MimeMessage mimeMessage = new MimeMessage(Session.getInstance(new Properties()));
-            when(mailSender.createMimeMessage()).thenReturn(mimeMessage);
+        @DisplayName("Customer OTP email sends valid Brevo HTTPS API request with required headers and OTP")
+        @SuppressWarnings("unchecked")
+        void shouldDispatchCustomerLoginEmailViaBrevoHttps() throws Exception {
+            when(httpResponse.statusCode()).thenReturn(201);
+            when(httpResponse.body()).thenReturn("{\"messageId\":\"<msg-123@brevo.com>\"}");
+            when(httpClient.send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class))).thenReturn(httpResponse);
 
             emailService.sendCustomerLoginOtp("customer@test.com", "847291");
 
-            verify(mailSender).send(mimeMessage);
-            assertThat(mimeMessage.getFrom()[0].toString()).contains("queueless-contact@gmail.com");
-            assertThat(mimeMessage.getSubject()).isEqualTo("Verify your QueueLess account");
+            ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
+            verify(httpClient).send(captor.capture(), any(HttpResponse.BodyHandler.class));
+
+            HttpRequest req = captor.getValue();
+            assertThat(req.uri().toString()).isEqualTo("https://api.brevo.com/v3/smtp/email");
+            assertThat(req.method()).isEqualTo("POST");
+            assertThat(req.headers().firstValue("api-key")).contains("xkeysib-test-key-12345");
+            assertThat(req.headers().firstValue("Content-Type")).contains("application/json");
+            assertThat(req.headers().firstValue("Accept")).contains("application/json");
+
+            JsonNode body = objectMapper.readTree(readRequestBody(req));
+            assertThat(body.path("sender").path("email").asText()).isEqualTo("queueless.contact@gmail.com");
+            assertThat(body.path("sender").path("name").asText()).isEqualTo("QueueLess");
+            assertThat(body.path("to").get(0).path("email").asText()).isEqualTo("customer@test.com");
+            assertThat(body.path("subject").asText()).isEqualTo("Verify your QueueLess account");
+            assertThat(body.path("htmlContent").asText()).contains("847291");
         }
 
         @Test
-        @DisplayName("Shop-owner OTP email includes mandatory approval disclaimer and dispatches via Brevo SMTP")
+        @DisplayName("Shop-owner OTP email includes mandatory approval disclaimer and dispatches via Brevo HTTPS API")
+        @SuppressWarnings("unchecked")
         void shopOwnerTemplateContainsDisclaimer() throws Exception {
-            MimeMessage mimeMessage = new MimeMessage(Session.getInstance(new Properties()));
-            when(mailSender.createMimeMessage()).thenReturn(mimeMessage);
+            when(httpResponse.statusCode()).thenReturn(201);
+            when(httpResponse.body()).thenReturn("{\"messageId\":\"<msg-456@brevo.com>\"}");
+            when(httpClient.send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class))).thenReturn(httpResponse);
 
             emailService.sendShopOwnerOtp("partner@test.com", "582104", true);
 
-            verify(mailSender).send(mimeMessage);
-            assertThat(mimeMessage.getFrom()[0].toString()).contains("queueless-contact@gmail.com");
-            assertThat(mimeMessage.getSubject()).isEqualTo("Verify your QueueLess shop registration");
+            ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
+            verify(httpClient).send(captor.capture(), any(HttpResponse.BodyHandler.class));
+
+            JsonNode body = objectMapper.readTree(readRequestBody(captor.getValue()));
+            assertThat(body.path("to").get(0).path("email").asText()).isEqualTo("partner@test.com");
+            assertThat(body.path("subject").asText()).isEqualTo("Verify your QueueLess shop registration");
+            assertThat(body.path("htmlContent").asText())
+                    .contains("582104")
+                    .contains("does not automatically approve or activate your store outlet");
         }
 
         @Test
-        @DisplayName("Diagnostic test email dispatches via Brevo SMTP without OTP")
-        void diagnosticTestEmail() {
-            MimeMessage mimeMessage = new MimeMessage(Session.getInstance(new Properties()));
-            when(mailSender.createMimeMessage()).thenReturn(mimeMessage);
+        @DisplayName("Diagnostic test email dispatches via Brevo HTTPS API without OTP")
+        @SuppressWarnings("unchecked")
+        void diagnosticTestEmail() throws Exception {
+            when(httpResponse.statusCode()).thenReturn(201);
+            when(httpResponse.body()).thenReturn("{\"messageId\":\"<msg-789@brevo.com>\"}");
+            when(httpClient.send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class))).thenReturn(httpResponse);
 
             emailService.sendDiagnosticTestEmail("admin@queueless.com");
 
-            verify(mailSender).send(mimeMessage);
+            verify(httpClient).send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class));
         }
 
         @Test
-        @DisplayName("Missing Brevo SMTP credentials throws EmailDeliveryException without sending")
-        void missingCredentialsThrows() {
-            ReflectionTestUtils.setField(emailService, "smtpLogin", "");
+        @DisplayName("Missing Brevo API key throws EmailDeliveryException without calling API")
+        @SuppressWarnings("unchecked")
+        void missingCredentialsThrows() throws Exception {
+            ReflectionTestUtils.setField(emailService, "brevoApiKey", "");
 
             assertThatThrownBy(() -> emailService.sendCustomerLoginOtp("test@test.com", "123456"))
                     .isInstanceOf(EmailDeliveryException.class)
-                    .hasMessageContaining("BREVO_SMTP_LOGIN");
-            verify(mailSender, never()).send(any(MimeMessage.class));
+                    .hasMessageContaining("BREVO_API_KEY");
+            verify(httpClient, never()).send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class));
         }
 
         @Test
-        @DisplayName("Invalid Brevo SMTP credentials throws EmailDeliveryException without leaking key")
-        void invalidSmtpCredentialsThrows() {
-            MimeMessage mimeMessage = new MimeMessage(Session.getInstance(new Properties()));
-            when(mailSender.createMimeMessage()).thenReturn(mimeMessage);
-            doThrow(new MailAuthenticationException("535 5.7.8 Authentication failed"))
-                    .when(mailSender).send(any(MimeMessage.class));
+        @DisplayName("SMTP key (xsmtpsib-*) is rejected before calling Brevo HTTPS API")
+        @SuppressWarnings("unchecked")
+        void smtpKeyRejectedBeforeCallingHttpsApi() throws Exception {
+            ReflectionTestUtils.setField(emailService, "brevoApiKey", "xsmtpsib-wrong-key-type");
+
+            assertThatThrownBy(() -> emailService.sendCustomerLoginOtp("test@test.com", "123456"))
+                    .isInstanceOf(EmailDeliveryException.class)
+                    .hasMessageContaining("REST API key")
+                    .hasMessageNotContaining("xsmtpsib-wrong-key-type");
+            verify(httpClient, never()).send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class));
+        }
+
+        @Test
+        @DisplayName("Brevo 401 invalid API key throws EmailDeliveryException without leaking key")
+        @SuppressWarnings("unchecked")
+        void invalidApiKeyThrows() throws Exception {
+            when(httpResponse.statusCode()).thenReturn(401);
+            when(httpResponse.body()).thenReturn("{\"code\":\"unauthorized\",\"message\":\"Key not found\"}");
+            when(httpClient.send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class))).thenReturn(httpResponse);
 
             assertThatThrownBy(() -> emailService.sendCustomerLoginOtp("test@test.com", "123456"))
                     .isInstanceOf(EmailDeliveryException.class)
                     .hasMessageContaining("authentication failed")
-                    .hasMessageNotContaining("xsmtpsib-secret-test-key");
+                    .hasMessageNotContaining("xkeysib-test-key-12345");
         }
 
         @Test
-        @DisplayName("Unverified or rejected sender throws EmailDeliveryException without replacing sender")
-        void rejectedSenderThrows() {
-            MimeMessage mimeMessage = new MimeMessage(Session.getInstance(new Properties()));
-            when(mailSender.createMimeMessage()).thenReturn(mimeMessage);
-            doThrow(new MailSendException("550 5.7.1 Sender address not verified"))
-                    .when(mailSender).send(any(MimeMessage.class));
+        @DisplayName("Brevo 400 unverified sender throws EmailDeliveryException")
+        @SuppressWarnings("unchecked")
+        void rejectedSenderThrows() throws Exception {
+            when(httpResponse.statusCode()).thenReturn(400);
+            when(httpResponse.body()).thenReturn("{\"code\":\"invalid_parameter\",\"message\":\"Sender email is not verified\"}");
+            when(httpClient.send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class))).thenReturn(httpResponse);
 
             assertThatThrownBy(() -> emailService.sendCustomerLoginOtp("test@test.com", "123456"))
                     .isInstanceOf(EmailDeliveryException.class)
-                    .hasMessageContaining("rejected the sender address")
-                    .hasMessageContaining("verified in Brevo");
+                    .hasMessageContaining("HTTP 400")
+                    .hasMessageContaining("Sender email is not verified");
         }
 
         @Test
-        @DisplayName("SMTP connection timeout throws EmailDeliveryException")
-        void smtpTimeoutThrows() {
-            MimeMessage mimeMessage = new MimeMessage(Session.getInstance(new Properties()));
-            when(mailSender.createMimeMessage()).thenReturn(mimeMessage);
-            doThrow(new MailSendException("Mail server connection failed", new SocketTimeoutException("Connect timed out")))
-                    .when(mailSender).send(any(MimeMessage.class));
+        @DisplayName("Brevo 429 rate limit throws EmailDeliveryException")
+        @SuppressWarnings("unchecked")
+        void rateLimitThrows() throws Exception {
+            when(httpResponse.statusCode()).thenReturn(429);
+            when(httpResponse.body()).thenReturn("{\"code\":\"too_many_requests\",\"message\":\"Rate limit exceeded\"}");
+            when(httpClient.send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class))).thenReturn(httpResponse);
 
             assertThatThrownBy(() -> emailService.sendCustomerLoginOtp("test@test.com", "123456"))
                     .isInstanceOf(EmailDeliveryException.class)
-                    .hasMessageContaining("timed out")
-                    .hasMessageContaining("smtp-relay.brevo.com");
+                    .hasMessageContaining("rate limit");
         }
 
         @Test
-        @DisplayName("MailSendException with SocketTimeoutException in failedMessages (getCause == null) is classified as CONNECTION_TIMEOUT")
-        void smtpTimeoutInFailedMessagesThrows() {
-            MimeMessage mimeMessage = new MimeMessage(Session.getInstance(new Properties()));
-            when(mailSender.createMimeMessage()).thenReturn(mimeMessage);
-            MailSendException mse = new MailSendException(
-                    "Failed messages",
-                    null,
-                    java.util.Map.of(mimeMessage, new jakarta.mail.MessagingException("Connect failed", new SocketTimeoutException("Connect timed out")))
-            );
-            doThrow(mse).when(mailSender).send(any(MimeMessage.class));
-
-            assertThat(emailService.classifySmtpFailure(mse)).isEqualTo("CONNECTION_TIMEOUT");
-            assertThatThrownBy(() -> emailService.sendCustomerLoginOtp("test@test.com", "123456"))
-                    .isInstanceOf(EmailDeliveryException.class)
-                    .hasMessageContaining("timed out")
-                    .hasMessageContaining("smtp-relay.brevo.com");
-        }
-
-        @Test
-        @DisplayName("SMTP TLS/SSL handshake failure throws EmailDeliveryException")
-        void smtpTlsFailureThrows() {
-            MimeMessage mimeMessage = new MimeMessage(Session.getInstance(new Properties()));
-            when(mailSender.createMimeMessage()).thenReturn(mimeMessage);
-            doThrow(new MailSendException("TLS failed", new SSLException("STARTTLS handshake failed")))
-                    .when(mailSender).send(any(MimeMessage.class));
+        @DisplayName("Brevo 500 server error throws EmailDeliveryException")
+        @SuppressWarnings("unchecked")
+        void serverErrorThrows() throws Exception {
+            when(httpResponse.statusCode()).thenReturn(500);
+            when(httpResponse.body()).thenReturn("{\"message\":\"Internal error\"}");
+            when(httpClient.send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class))).thenReturn(httpResponse);
 
             assertThatThrownBy(() -> emailService.sendCustomerLoginOtp("test@test.com", "123456"))
                     .isInstanceOf(EmailDeliveryException.class)
-                    .hasMessageContaining("TLS/SSL handshake failed");
+                    .hasMessageContaining("HTTP 500");
         }
 
         @Test
-        @DisplayName("SMTP recipient rejection throws EmailDeliveryException")
-        void recipientRejectionThrows() {
-            MimeMessage mimeMessage = new MimeMessage(Session.getInstance(new Properties()));
-            when(mailSender.createMimeMessage()).thenReturn(mimeMessage);
-            doThrow(new MailSendException("550 5.1.1 The email account does not exist"))
-                    .when(mailSender).send(any(MimeMessage.class));
+        @DisplayName("Brevo HTTPS timeout throws EmailDeliveryException")
+        @SuppressWarnings("unchecked")
+        void httpTimeoutThrows() throws Exception {
+            when(httpClient.send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class)))
+                    .thenThrow(new HttpTimeoutException("request timed out"));
 
-            assertThatThrownBy(() -> emailService.sendCustomerLoginOtp("bad@test.com", "123456"))
+            assertThatThrownBy(() -> emailService.sendCustomerLoginOtp("test@test.com", "123456"))
                     .isInstanceOf(EmailDeliveryException.class)
-                    .hasMessageContaining("rejected the recipient");
+                    .hasMessageContaining("timed out");
         }
     }
 
