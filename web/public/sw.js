@@ -1,5 +1,5 @@
 // QueueLess Offline Resilient Service Worker
-const CACHE_NAME = 'queueless-offline-v1';
+const CACHE_NAME = 'queueless-offline-v2';
 const OFFLINE_FALLBACK_URL = '/offline.html';
 
 const PRECACHE_ASSETS = [
@@ -32,10 +32,16 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// Fetch: Intercept navigation requests and serve offline fallback if disconnected
+// Fetch: Intercept same-origin navigation and static asset requests
 self.addEventListener('fetch', (event) => {
   // Only handle GET requests
   if (event.request.method !== 'GET') {
+    return;
+  }
+
+  const requestUrl = new URL(event.request.url);
+  // Do not intercept cross-origin requests (e.g., Google Fonts, Cashfree SDK, external APIs)
+  if (requestUrl.origin !== self.location.origin || requestUrl.pathname.startsWith('/api/')) {
     return;
   }
 

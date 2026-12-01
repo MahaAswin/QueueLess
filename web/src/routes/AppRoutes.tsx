@@ -55,6 +55,12 @@ import { AdminAuditLogsPage } from '../pages/admin/AdminAuditLogsPage';
 import { ForbiddenPage } from '../pages/shared/ForbiddenPage';
 import { NotFoundPage } from '../pages/shared/NotFoundPage';
 import { LandingHeroPage } from '../pages/LandingHeroPage';
+import {
+  TermsPage,
+  PrivacyPolicyPage,
+  BrokeragePolicyPage,
+  ShopOwnerAgreementPage,
+} from '../pages/legal/PolicyPages';
 
 // Root Entry Handler: Displays Hero page for visitors, Dashboard for logged-in users
 const RootRedirect: React.FC = () => {
@@ -82,6 +88,12 @@ export const AppRoutes: React.FC = () => {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
       </Route>
+
+      {/* Public Legal & Policy Routes */}
+      <Route path="/terms" element={<TermsPage />} />
+      <Route path="/privacy" element={<PrivacyPolicyPage />} />
+      <Route path="/brokerage-policy" element={<BrokeragePolicyPage />} />
+      <Route path="/shop-owner-agreement" element={<ShopOwnerAgreementPage />} />
 
       {/* Protected Customer Routes */}
       <Route element={<ProtectedRoute allowedRoles={['CUSTOMER']} />}>

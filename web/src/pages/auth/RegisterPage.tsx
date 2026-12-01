@@ -19,6 +19,7 @@ export const RegisterPage: React.FC = () => {
   const [password, setPassword] = useState('');
   const [role, setRole] = useState<'CUSTOMER' | 'SHOP_OWNER'>('CUSTOMER');
   const [termsAccepted, setTermsAccepted] = useState(false);
+  const [privacyAccepted, setPrivacyAccepted] = useState(false);
   const [isTermsModalOpen, setIsTermsModalOpen] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -48,8 +49,8 @@ export const RegisterPage: React.FC = () => {
       return;
     }
 
-    if (!termsAccepted) {
-      setErrorMsg('Please review and agree to the Terms & Conditions before registering.');
+    if (!termsAccepted || !privacyAccepted) {
+      setErrorMsg('Please review and accept both the Terms & Brokerage Policy and the Privacy Policy before registering.');
       return;
     }
 
@@ -114,7 +115,11 @@ export const RegisterPage: React.FC = () => {
       >
         <button
           type="button"
-          onClick={() => setRole('CUSTOMER')}
+          onClick={() => {
+            setRole('CUSTOMER');
+            setTermsAccepted(false);
+            setPrivacyAccepted(false);
+          }}
           style={{
             padding: '8px 12px',
             borderRadius: 'var(--radius-sm)',
@@ -136,7 +141,11 @@ export const RegisterPage: React.FC = () => {
 
         <button
           type="button"
-          onClick={() => setRole('SHOP_OWNER')}
+          onClick={() => {
+            setRole('SHOP_OWNER');
+            setTermsAccepted(false);
+            setPrivacyAccepted(false);
+          }}
           style={{
             padding: '8px 12px',
             borderRadius: 'var(--radius-sm)',
@@ -218,33 +227,74 @@ export const RegisterPage: React.FC = () => {
           minLength={6}
         />
 
-        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, margin: '14px 0 16px 0' }}>
-          <input
-            type="checkbox"
-            id="terms-checkbox"
-            checked={termsAccepted}
-            onChange={(e) => setTermsAccepted(e.target.checked)}
-            required
-            style={{ marginTop: 3, cursor: 'pointer', width: 16, height: 16 }}
-          />
-          <label htmlFor="terms-checkbox" style={{ fontSize: 13, color: 'var(--color-text-muted)', lineHeight: 1.4 }}>
-            I agree to the{' '}
-            <button
-              type="button"
-              onClick={() => setIsTermsModalOpen(true)}
-              style={{
-                background: 'transparent',
-                border: 'none',
-                padding: 0,
-                color: 'var(--color-primary)',
-                fontWeight: 600,
-                textDecoration: 'underline',
-                cursor: 'pointer',
-              }}
-            >
-              {role === 'SHOP_OWNER' ? 'Merchant Partner Agreement' : 'Customer Terms of Service'}
-            </button>
-            {' '}and fair usage policy.
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, margin: '14px 0 18px 0' }}>
+          <label
+            htmlFor="terms-checkbox"
+            style={{ display: 'flex', alignItems: 'flex-start', gap: 10, fontSize: 12.5, color: 'var(--color-text-muted)', lineHeight: 1.45, cursor: 'pointer' }}
+          >
+            <input
+              type="checkbox"
+              id="terms-checkbox"
+              checked={termsAccepted}
+              onChange={(e) => setTermsAccepted(e.target.checked)}
+              required
+              style={{ marginTop: 2, cursor: 'pointer', width: 16, height: 16, flexShrink: 0 }}
+            />
+            <span>
+              I have read the <strong>Important Information Before You Join QueueLess</strong> and agree to the{' '}
+              <button
+                type="button"
+                onClick={() => setIsTermsModalOpen(true)}
+                style={{
+                  background: 'transparent',
+                  border: 'none',
+                  padding: 0,
+                  color: 'var(--color-primary)',
+                  fontWeight: 600,
+                  textDecoration: 'underline',
+                  cursor: 'pointer',
+                  fontSize: 12.5,
+                }}
+              >
+                {role === 'SHOP_OWNER' ? 'Shop Owner Agreement' : 'Customer Terms of Service'}
+              </button>
+              {' '}and{' '}
+              <Link
+                to="/brokerage-policy"
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ color: 'var(--color-primary)', fontWeight: 600, textDecoration: 'underline' }}
+              >
+                Brokerage &amp; Refund Policy
+              </Link>
+              .
+            </span>
+          </label>
+
+          <label
+            htmlFor="privacy-checkbox"
+            style={{ display: 'flex', alignItems: 'flex-start', gap: 10, fontSize: 12.5, color: 'var(--color-text-muted)', lineHeight: 1.45, cursor: 'pointer' }}
+          >
+            <input
+              type="checkbox"
+              id="privacy-checkbox"
+              checked={privacyAccepted}
+              onChange={(e) => setPrivacyAccepted(e.target.checked)}
+              required
+              style={{ marginTop: 2, cursor: 'pointer', width: 16, height: 16, flexShrink: 0 }}
+            />
+            <span>
+              I consent to the{' '}
+              <Link
+                to="/privacy"
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ color: 'var(--color-primary)', fontWeight: 600, textDecoration: 'underline' }}
+              >
+                Privacy Policy
+              </Link>
+              {' '}and understand how QueueLess processes my personal, order, and verification data.
+            </span>
           </label>
         </div>
 

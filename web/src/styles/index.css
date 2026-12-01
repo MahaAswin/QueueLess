@@ -1258,6 +1258,30 @@ input, select, textarea {
   to { transform: rotate(360deg); }
 }
 
+.ql-terms-html p {
+  margin: 0 0 0.75rem 0;
+}
+
+.ql-terms-html ul,
+.ql-terms-html ol {
+  margin: 0.5rem 0 1rem 0;
+  padding-left: 1.35rem;
+  list-style-position: outside;
+}
+
+.ql-terms-html ul {
+  list-style-type: disc;
+}
+
+.ql-terms-html ol {
+  list-style-type: decimal;
+}
+
+.ql-terms-html li {
+  margin-bottom: 0.45rem;
+  padding-left: 0.2rem;
+}
+
 
 
 

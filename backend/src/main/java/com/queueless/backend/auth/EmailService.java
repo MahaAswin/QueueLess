@@ -1,13 +1,22 @@
 package com.queueless.backend.auth;
 
 import com.queueless.backend.common.EmailDeliveryException;
+import jakarta.mail.AuthenticationFailedException;
+import jakarta.mail.SendFailedException;
 import jakarta.mail.internet.MimeMessage;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.mail.MailAuthenticationException;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
+
+import javax.net.ssl.SSLException;
+import java.net.ConnectException;
+import java.net.SocketTimeoutException;
+import java.net.UnknownHostException;
+import java.util.Locale;
 
 @Slf4j
 @Service
@@ -16,17 +25,23 @@ public class EmailService {
     @Autowired(required = false)
     private JavaMailSender mailSender;
 
-    @Value("${spring.mail.host:${MAIL_HOST:smtp.gmail.com}}")
-    private String mailHost;
+    @Value("${spring.mail.host:${BREVO_SMTP_HOST:smtp-relay.brevo.com}}")
+    private String smtpHost;
 
-    @Value("${spring.mail.port:${MAIL_PORT:465}}")
-    private int mailPort;
+    @Value("${spring.mail.port:${BREVO_SMTP_PORT:587}}")
+    private int smtpPort;
 
-    @Value("${spring.mail.username:${MAIL_USERNAME:}}")
-    private String mailUsername;
+    @Value("${spring.mail.username:${BREVO_SMTP_LOGIN:}}")
+    private String smtpLogin;
 
-    @Value("${queueless.mail.from-name:QueueLess}")
-    private String fromName;
+    @Value("${spring.mail.password:${BREVO_SMTP_KEY:}}")
+    private String smtpKey;
+
+    @Value("${queueless.mail.brevo.sender-email:${BREVO_SENDER_EMAIL:queueless-contact@gmail.com}}")
+    private String brevoSenderEmail;
+
+    @Value("${queueless.mail.brevo.sender-name:${BREVO_SENDER_NAME:QueueLess}}")
+    private String brevoSenderName;
 
     @Value("${queueless.mail.mock-mode:false}")
     private boolean mockMode;
@@ -53,21 +68,21 @@ public class EmailService {
      * Diagnostic Test Email (Admin-only, no OTP generated or included)
      */
     public void sendDiagnosticTestEmail(String toEmail) {
-        String subject = "QueueLess SMTP Diagnostic Connectivity Test";
+        String subject = "QueueLess Brevo SMTP Diagnostic Test";
         String htmlBody = """
             <!DOCTYPE html>
             <html>
             <head><meta charset="utf-8"><title>QueueLess SMTP Diagnostic</title></head>
             <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: #FAF7F0; padding: 24px;">
               <div style="max-width: 540px; margin: 0 auto; background: #FFFFFF; border-radius: 12px; padding: 32px; border: 1px solid #EADFC8;">
-                <h2 style="color: #0F5132; margin-top: 0;">QueueLess SMTP Connection Verified</h2>
+                <h2 style="color: #0F5132; margin-top: 0;">QueueLess Brevo SMTP Connection Verified</h2>
                 <p style="color: #374151; font-size: 14.5px; line-height: 1.6;">
-                  This is a diagnostic verification email sent from your QueueLess application backend via Gmail SMTP.
+                  This is a diagnostic verification email sent from your QueueLess application backend via Brevo SMTP.
                 </p>
                 <div style="background-color: #ECFDF5; border: 1px solid #A7F3D0; border-radius: 8px; padding: 14px; margin: 20px 0;">
                   <strong style="color: #065F46;">Status: Connection Successful</strong>
                   <p style="color: #047857; margin: 6px 0 0 0; font-size: 13px;">
-                    The SMTP server accepted this transmission and authenticated successfully.
+                    The Brevo SMTP server accepted this transmission and authenticated successfully.
                   </p>
                 </div>
                 <p style="color: #6B7280; font-size: 12px; margin-bottom: 0;">
@@ -82,10 +97,10 @@ public class EmailService {
     }
 
     /**
-     * Send HTML email using Spring JavaMailSender with resilient delivery and safe exception handling
+     * Send HTML email using Spring Boot JavaMailSender over Brevo SMTP.
      */
     private void sendHtmlEmail(String toEmail, String subject, String htmlContent) {
-        String cleanRecipient = toEmail != null ? toEmail.trim().toLowerCase() : "";
+        String cleanRecipient = toEmail != null ? toEmail.trim().toLowerCase(Locale.ROOT) : "";
         String maskedRecipient = maskEmail(cleanRecipient);
 
         if (cleanRecipient.isEmpty()) {
@@ -97,55 +112,130 @@ public class EmailService {
             return;
         }
 
-        if (mailSender == null || mailUsername == null || mailUsername.isBlank()) {
-            log.error("Email delivery failed: Gmail SMTP is not configured. Set MAIL_USERNAME and MAIL_PASSWORD in backend environment.");
-            throw new EmailDeliveryException("Email service is temporarily unconfigured. Please configure MAIL_USERNAME and MAIL_PASSWORD in the backend environment.");
+        String login = smtpLogin != null ? smtpLogin.trim() : "";
+        String key = smtpKey != null ? smtpKey.trim() : "";
+        String senderEmail = brevoSenderEmail != null ? brevoSenderEmail.trim().toLowerCase(Locale.ROOT) : "";
+        String senderDisplayName = (brevoSenderName != null && !brevoSenderName.isBlank())
+                ? brevoSenderName.trim()
+                : "QueueLess";
+
+        if (mailSender == null || login.isEmpty() || key.isEmpty()) {
+            log.error("Email delivery failed: Brevo SMTP credentials are not configured. Set BREVO_SMTP_LOGIN and BREVO_SMTP_KEY.");
+            throw new EmailDeliveryException(
+                    "Email service is temporarily unconfigured. Please configure BREVO_SMTP_LOGIN and BREVO_SMTP_KEY in the backend environment.");
         }
 
-        String senderAddress = mailUsername.trim().toLowerCase();
-        String senderDisplayName = (fromName != null && !fromName.isBlank()) ? fromName.trim() : "QueueLess";
+        if (senderEmail.isEmpty() || !senderEmail.contains("@")) {
+            log.error("Email delivery failed: BREVO_SENDER_EMAIL is missing or invalid.");
+            throw new EmailDeliveryException(
+                    "Email service sender is invalid or unconfigured. Please set a valid BREVO_SENDER_EMAIL.");
+        }
 
         try {
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
 
-            helper.setFrom(senderAddress, senderDisplayName);
+            helper.setFrom(senderEmail, senderDisplayName);
             helper.setTo(cleanRecipient);
             helper.setSubject(subject);
             helper.setText(htmlContent, true);
 
             mailSender.send(message);
-            log.info("Email [{}] successfully accepted by SMTP server for delivery to [{}]", subject, maskedRecipient);
+            log.info("Email [{}] accepted by Brevo SMTP ({}:{}) for delivery to [{}]",
+                    subject, smtpHost, smtpPort, maskedRecipient);
+        } catch (EmailDeliveryException ex) {
+            throw ex;
         } catch (Exception ex) {
-            log.error("Failed to dispatch email [{}] to [{}]: {}", subject, maskedRecipient, ex.getMessage());
-            String diagnosticMessage = diagnoseException(ex);
-            throw new EmailDeliveryException(diagnosticMessage, ex);
+            log.error("Brevo SMTP failed to dispatch email [{}] to [{}]: {}",
+                    subject, maskedRecipient, ex.getClass().getSimpleName());
+            throw new EmailDeliveryException(diagnoseSmtpException(ex, senderEmail), ex);
         }
     }
 
     /**
-     * Extract precise diagnostic error message without exposing credentials or sensitive details
+     * Translate SMTP exceptions into safe, actionable messages without exposing credentials or OTPs.
      */
-    private String diagnoseException(Exception ex) {
-        Throwable root = ex;
-        while (root.getCause() != null && root.getCause() != root) {
-            root = root.getCause();
+    private String diagnoseSmtpException(Exception ex, String senderEmail) {
+        if (ex instanceof MailAuthenticationException || containsCause(ex, AuthenticationFailedException.class)) {
+            return "Brevo SMTP authentication failed. Please verify BREVO_SMTP_LOGIN and BREVO_SMTP_KEY.";
         }
 
-        String rootName = root.getClass().getSimpleName();
-        String rootMsg = root.getMessage() != null ? root.getMessage() : "";
+        String combinedMessage = collectExceptionMessages(ex).toLowerCase(Locale.ROOT);
 
-        if (root instanceof java.net.SocketTimeoutException || rootMsg.toLowerCase().contains("connect timed out") || rootMsg.toLowerCase().contains("timeout")) {
-            return "Mail server connection failed. Couldn't connect to host " + mailHost + ", port " + mailPort + ". java.net.SocketTimeoutException: Connect timed out.";
-        }
-        if (root instanceof java.net.ConnectException || rootMsg.toLowerCase().contains("connection refused")) {
-            return "Mail server connection failed. Connection refused for host " + mailHost + ", port " + mailPort + ".";
-        }
-        if (rootMsg.toLowerCase().contains("authentication failed") || rootMsg.toLowerCase().contains("535") || rootMsg.toLowerCase().contains("username and password not accepted")) {
-            return "Mail server authentication failed for " + maskEmail(mailUsername) + ". Please check your Google App Password.";
+        if (combinedMessage.contains("535") || combinedMessage.contains("authentication failed")
+                || combinedMessage.contains("invalid credentials")) {
+            return "Brevo SMTP authentication failed. Please verify BREVO_SMTP_LOGIN and BREVO_SMTP_KEY.";
         }
 
-        return "Unable to deliver verification email. " + (rootMsg.isBlank() ? rootName : rootMsg);
+        if (combinedMessage.contains("sender") || combinedMessage.contains("not verified")
+                || combinedMessage.contains("from address") || combinedMessage.contains("553")) {
+            return "Brevo SMTP rejected the sender address (" + maskEmail(senderEmail)
+                    + "). Ensure the sender is verified in Brevo.";
+        }
+
+        if (containsCause(ex, SocketTimeoutException.class)
+                || combinedMessage.contains("connect timed out")
+                || combinedMessage.contains("timed out")
+                || combinedMessage.contains("timeout")) {
+            return "Brevo SMTP connection timed out for host " + smtpHost + ", port " + smtpPort + ".";
+        }
+
+        if (containsCause(ex, SSLException.class)
+                || combinedMessage.contains("starttls")
+                || combinedMessage.contains("ssl")
+                || combinedMessage.contains("tls")
+                || combinedMessage.contains("pkix")) {
+            return "Brevo SMTP TLS/SSL handshake failed on " + smtpHost + ":" + smtpPort + ".";
+        }
+
+        if (containsCause(ex, ConnectException.class)
+                || containsCause(ex, UnknownHostException.class)
+                || combinedMessage.contains("connection refused")) {
+            return "Unable to connect to Brevo SMTP server (" + smtpHost + ":" + smtpPort + ").";
+        }
+
+        if (containsCause(ex, SendFailedException.class)
+                || combinedMessage.contains("recipient")
+                || combinedMessage.contains("550")
+                || combinedMessage.contains("551")
+                || combinedMessage.contains("552")
+                || combinedMessage.contains("554")) {
+            return "Brevo SMTP rejected the recipient email address.";
+        }
+
+        return "Unable to deliver verification email via Brevo SMTP. Please try again.";
+    }
+
+    private boolean containsCause(Throwable ex, Class<? extends Throwable> targetType) {
+        Throwable current = ex;
+        while (current != null) {
+            if (targetType.isInstance(current)) {
+                return true;
+            }
+            if (current.getCause() == current) {
+                break;
+            }
+            current = current.getCause();
+        }
+        return false;
+    }
+
+    private String collectExceptionMessages(Throwable ex) {
+        StringBuilder sb = new StringBuilder();
+        Throwable current = ex;
+        while (current != null) {
+            if (current.getMessage() != null && !current.getMessage().isBlank()) {
+                if (sb.length() > 0) {
+                    sb.append(" | ");
+                }
+                sb.append(current.getMessage());
+            }
+            if (current.getCause() == current) {
+                break;
+            }
+            current = current.getCause();
+        }
+        return sb.toString();
     }
 
     /**

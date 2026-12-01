@@ -144,6 +144,7 @@ The production environment is deployed using modern cloud primitives:
    - Docker or Native Java environment building from `backend/`.
    - Port provided via Render's dynamic `$PORT` environment variable.
    - Connected to Neon PostgreSQL with SSL (`sslmode=require`).
+   - Transactional Email (Brevo SMTP): configure `BREVO_SMTP_HOST`, `BREVO_SMTP_PORT`, `BREVO_SMTP_LOGIN`, `BREVO_SMTP_KEY`, `BREVO_SENDER_EMAIL`, and `BREVO_SENDER_NAME` in Render Environment Variables.
 
 3. **Database (Neon PostgreSQL)**:
    - Managed serverless PostgreSQL with connection pooling.

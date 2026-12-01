@@ -178,12 +178,12 @@ public class AdminSettingsService {
 
     public TestEmailResponse sendTestEmail(TestEmailRequest request, String adminEmail) {
         String recipient = request.getRecipientEmail().trim().toLowerCase();
-        log.info("Admin [{}] initiated SMTP diagnostic test email to [{}]", adminEmail, EmailService.maskEmail(recipient));
+        log.info("Admin [{}] initiated Brevo SMTP diagnostic test email to [{}]", adminEmail, EmailService.maskEmail(recipient));
         emailService.sendDiagnosticTestEmail(recipient);
         return TestEmailResponse.builder()
                 .status("SUCCESS")
                 .recipient(recipient)
-                .message("SMTP test email accepted by Gmail server and dispatched to " + recipient)
+                .message("Test email accepted by Brevo SMTP and dispatched to " + recipient)
                 .timestamp(Instant.now())
                 .build();
     }

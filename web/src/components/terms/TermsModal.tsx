@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { X, ShieldCheck, AlertCircle, FileText } from 'lucide-react';
 import { termsApi } from '../../api/termsApi';
 import type { TermsAndConditions } from '../../types/terms.types';
+import { ImportantInfoDisclosure } from './ImportantInfoDisclosure';
 
 interface TermsModalProps {
   isOpen: boolean;
@@ -166,9 +168,11 @@ export const TermsModal: React.FC<TermsModalProps> = ({
                 </div>
               )}
               <div
+                className="ql-terms-html"
                 dangerouslySetInnerHTML={{ __html: terms.contentHtml }}
                 style={{ wordBreak: 'break-word' }}
               />
+              <ImportantInfoDisclosure role={role} />
             </div>
           )}
         </div>
@@ -180,10 +184,29 @@ export const TermsModal: React.FC<TermsModalProps> = ({
             borderTop: '1px solid #F3F4F6',
             backgroundColor: '#F9FAFB',
             display: 'flex',
-            justifyContent: 'flex-end',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            justifyContent: 'space-between',
             gap: '0.75rem',
           }}
         >
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', fontSize: '0.75rem' }}>
+            <Link to={`/terms?role=${role.toLowerCase()}`} target="_blank" rel="noopener noreferrer" style={{ color: '#047857', fontWeight: 600 }}>
+              Full Terms
+            </Link>
+            <Link to="/privacy" target="_blank" rel="noopener noreferrer" style={{ color: '#047857', fontWeight: 600 }}>
+              Privacy Policy
+            </Link>
+            <Link to="/brokerage-policy" target="_blank" rel="noopener noreferrer" style={{ color: '#047857', fontWeight: 600 }}>
+              Brokerage &amp; Refunds
+            </Link>
+            {role === 'SHOP_OWNER' && (
+              <Link to="/shop-owner-agreement" target="_blank" rel="noopener noreferrer" style={{ color: '#047857', fontWeight: 600 }}>
+                Shop Owner Agreement
+              </Link>
+            )}
+          </div>
+          <div style={{ display: 'flex', gap: '0.75rem', marginLeft: 'auto' }}>
           <button
             onClick={onClose}
             style={{
@@ -223,6 +246,7 @@ export const TermsModal: React.FC<TermsModalProps> = ({
               I Agree & Accept Terms
             </button>
           )}
+          </div>
         </div>
       </div>
     </div>

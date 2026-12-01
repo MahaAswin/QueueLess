@@ -52,8 +52,17 @@ public class AuthService {
 
     @Transactional
     public AuthResponse register(RegisterRequest request) {
+        return register(request, null, null);
+    }
+
+    @Transactional
+    public AuthResponse register(RegisterRequest request, String ipAddress, String userAgent) {
         if (request.getRole() != Role.CUSTOMER && request.getRole() != Role.SHOP_OWNER) {
             throw new IllegalArgumentException("Public registration is restricted to CUSTOMER and SHOP_OWNER accounts only. Direct ADMIN registration is strictly prohibited.");
+        }
+
+        if (Boolean.FALSE.equals(request.getTermsAccepted())) {
+            throw new IllegalArgumentException("You must review and accept the Terms & Conditions and Privacy Policy before registering.");
         }
 
         if (userRepository.existsByEmailIgnoreCase(request.getEmail().trim().toLowerCase())) {
@@ -65,12 +74,16 @@ public class AuthService {
         }
 
         int termsVersion = 1;
+        java.util.UUID termsId = null;
         try {
             var currentTerms = termsService.getCurrentTerms(request.getRole());
             if (currentTerms != null) {
                 termsVersion = currentTerms.getVersionNumber();
+                termsId = currentTerms.getId();
             }
         } catch (Exception ignored) {}
+
+        java.time.Instant acceptedAt = java.time.Instant.now();
 
         User user = User.builder()
                 .fullName(request.getFullName().trim())
@@ -82,10 +95,22 @@ public class AuthService {
                 .emailVerified(false)
                 .emailVerifiedAt(null)
                 .termsAcceptedVersion(String.valueOf(termsVersion))
-                .termsAcceptedAt(java.time.Instant.now())
+                .termsAcceptedAt(acceptedAt)
                 .build();
 
         User savedUser = userRepository.save(user);
+
+        if (termsId != null) {
+            termsAcceptanceRepository.save(com.queueless.backend.terms.TermsAcceptance.builder()
+                    .userId(savedUser.getId())
+                    .targetRole(savedUser.getRole())
+                    .termsId(termsId)
+                    .termsVersion(termsVersion)
+                    .acceptedAt(acceptedAt)
+                    .ipAddress(ipAddress)
+                    .userAgent(userAgent)
+                    .build());
+        }
 
         // For new accounts, generate and dispatch verification OTP immediately
         EmailOtpPurpose purpose = savedUser.getRole() == Role.SHOP_OWNER

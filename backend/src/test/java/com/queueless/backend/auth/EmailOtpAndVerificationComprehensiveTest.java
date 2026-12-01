@@ -23,6 +23,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.mail.MailAuthenticationException;
 import org.springframework.mail.MailSendException;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -33,8 +34,10 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import javax.net.ssl.SSLException;
 import java.io.PrintWriter;
 import java.io.StringWriter;
+import java.net.SocketTimeoutException;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -119,7 +122,7 @@ class EmailOtpAndVerificationComprehensiveTest {
     }
 
     @Nested
-    @DisplayName("2. Email Templates & Delivery Diagnostics")
+    @DisplayName("2. Brevo SMTP Email Delivery & Template Tests")
     class EmailServiceTests {
 
         @Mock
@@ -130,36 +133,43 @@ class EmailOtpAndVerificationComprehensiveTest {
 
         @BeforeEach
         void setUp() {
-            ReflectionTestUtils.setField(emailService, "mailUsername", "queueless.official@gmail.com");
-            ReflectionTestUtils.setField(emailService, "fromName", "QueueLess");
-            ReflectionTestUtils.setField(emailService, "mailHost", "smtp.gmail.com");
-            ReflectionTestUtils.setField(emailService, "mailPort", 587);
+            ReflectionTestUtils.setField(emailService, "smtpHost", "smtp-relay.brevo.com");
+            ReflectionTestUtils.setField(emailService, "smtpPort", 587);
+            ReflectionTestUtils.setField(emailService, "smtpLogin", "login@smtp-brevo.com");
+            ReflectionTestUtils.setField(emailService, "smtpKey", "xsmtpsib-secret-test-key");
+            ReflectionTestUtils.setField(emailService, "brevoSenderEmail", "queueless-contact@gmail.com");
+            ReflectionTestUtils.setField(emailService, "brevoSenderName", "QueueLess");
+            ReflectionTestUtils.setField(emailService, "mockMode", false);
         }
 
         @Test
-        @DisplayName("Customer template generates email with OTP and dispatches via JavaMailSender")
-        void shouldDispatchCustomerLoginEmail() {
+        @DisplayName("Customer OTP email dispatches via JavaMailSender preserving queueless-contact@gmail.com sender")
+        void shouldDispatchCustomerLoginEmailViaBrevoSmtp() throws Exception {
             MimeMessage mimeMessage = new MimeMessage(Session.getInstance(new Properties()));
             when(mailSender.createMimeMessage()).thenReturn(mimeMessage);
 
             emailService.sendCustomerLoginOtp("customer@test.com", "847291");
 
             verify(mailSender).send(mimeMessage);
+            assertThat(mimeMessage.getFrom()[0].toString()).contains("queueless-contact@gmail.com");
+            assertThat(mimeMessage.getSubject()).isEqualTo("Verify your QueueLess account");
         }
 
         @Test
-        @DisplayName("Shop-owner template contains mandatory approval disclaimer")
-        void shopOwnerTemplateContainsDisclaimer() {
+        @DisplayName("Shop-owner OTP email includes mandatory approval disclaimer and dispatches via Brevo SMTP")
+        void shopOwnerTemplateContainsDisclaimer() throws Exception {
             MimeMessage mimeMessage = new MimeMessage(Session.getInstance(new Properties()));
             when(mailSender.createMimeMessage()).thenReturn(mimeMessage);
 
             emailService.sendShopOwnerOtp("partner@test.com", "582104", true);
 
             verify(mailSender).send(mimeMessage);
+            assertThat(mimeMessage.getFrom()[0].toString()).contains("queueless-contact@gmail.com");
+            assertThat(mimeMessage.getSubject()).isEqualTo("Verify your QueueLess shop registration");
         }
 
         @Test
-        @DisplayName("Diagnostic test email dispatches without OTP")
+        @DisplayName("Diagnostic test email dispatches via Brevo SMTP without OTP")
         void diagnosticTestEmail() {
             MimeMessage mimeMessage = new MimeMessage(Session.getInstance(new Properties()));
             when(mailSender.createMimeMessage()).thenReturn(mimeMessage);
@@ -170,27 +180,82 @@ class EmailOtpAndVerificationComprehensiveTest {
         }
 
         @Test
-        @DisplayName("Missing mail credentials throws EmailDeliveryException without sending")
+        @DisplayName("Missing Brevo SMTP credentials throws EmailDeliveryException without sending")
         void missingCredentialsThrows() {
-            ReflectionTestUtils.setField(emailService, "mailUsername", "");
+            ReflectionTestUtils.setField(emailService, "smtpLogin", "");
 
             assertThatThrownBy(() -> emailService.sendCustomerLoginOtp("test@test.com", "123456"))
                     .isInstanceOf(EmailDeliveryException.class)
-                    .hasMessageContaining("MAIL_USERNAME");
+                    .hasMessageContaining("BREVO_SMTP_LOGIN");
             verify(mailSender, never()).send(any(MimeMessage.class));
         }
 
         @Test
-        @DisplayName("SMTP network failure throws EmailDeliveryException")
-        void smtpFailureThrows() {
+        @DisplayName("Invalid Brevo SMTP credentials throws EmailDeliveryException without leaking key")
+        void invalidSmtpCredentialsThrows() {
             MimeMessage mimeMessage = new MimeMessage(Session.getInstance(new Properties()));
             when(mailSender.createMimeMessage()).thenReturn(mimeMessage);
-            doThrow(new MailSendException("Connection refused: smtp.gmail.com:587"))
+            doThrow(new MailAuthenticationException("535 5.7.8 Authentication failed"))
                     .when(mailSender).send(any(MimeMessage.class));
 
             assertThatThrownBy(() -> emailService.sendCustomerLoginOtp("test@test.com", "123456"))
                     .isInstanceOf(EmailDeliveryException.class)
-                    .hasMessageContaining("Connection refused");
+                    .hasMessageContaining("authentication failed")
+                    .hasMessageNotContaining("xsmtpsib-secret-test-key");
+        }
+
+        @Test
+        @DisplayName("Unverified or rejected sender throws EmailDeliveryException without replacing sender")
+        void rejectedSenderThrows() {
+            MimeMessage mimeMessage = new MimeMessage(Session.getInstance(new Properties()));
+            when(mailSender.createMimeMessage()).thenReturn(mimeMessage);
+            doThrow(new MailSendException("550 5.7.1 Sender address not verified"))
+                    .when(mailSender).send(any(MimeMessage.class));
+
+            assertThatThrownBy(() -> emailService.sendCustomerLoginOtp("test@test.com", "123456"))
+                    .isInstanceOf(EmailDeliveryException.class)
+                    .hasMessageContaining("rejected the sender address")
+                    .hasMessageContaining("verified in Brevo");
+        }
+
+        @Test
+        @DisplayName("SMTP connection timeout throws EmailDeliveryException")
+        void smtpTimeoutThrows() {
+            MimeMessage mimeMessage = new MimeMessage(Session.getInstance(new Properties()));
+            when(mailSender.createMimeMessage()).thenReturn(mimeMessage);
+            doThrow(new MailSendException("Mail server connection failed", new SocketTimeoutException("Connect timed out")))
+                    .when(mailSender).send(any(MimeMessage.class));
+
+            assertThatThrownBy(() -> emailService.sendCustomerLoginOtp("test@test.com", "123456"))
+                    .isInstanceOf(EmailDeliveryException.class)
+                    .hasMessageContaining("timed out")
+                    .hasMessageContaining("smtp-relay.brevo.com");
+        }
+
+        @Test
+        @DisplayName("SMTP TLS/SSL handshake failure throws EmailDeliveryException")
+        void smtpTlsFailureThrows() {
+            MimeMessage mimeMessage = new MimeMessage(Session.getInstance(new Properties()));
+            when(mailSender.createMimeMessage()).thenReturn(mimeMessage);
+            doThrow(new MailSendException("TLS failed", new SSLException("STARTTLS handshake failed")))
+                    .when(mailSender).send(any(MimeMessage.class));
+
+            assertThatThrownBy(() -> emailService.sendCustomerLoginOtp("test@test.com", "123456"))
+                    .isInstanceOf(EmailDeliveryException.class)
+                    .hasMessageContaining("TLS/SSL handshake failed");
+        }
+
+        @Test
+        @DisplayName("SMTP recipient rejection throws EmailDeliveryException")
+        void recipientRejectionThrows() {
+            MimeMessage mimeMessage = new MimeMessage(Session.getInstance(new Properties()));
+            when(mailSender.createMimeMessage()).thenReturn(mimeMessage);
+            doThrow(new MailSendException("550 5.1.1 The email account does not exist"))
+                    .when(mailSender).send(any(MimeMessage.class));
+
+            assertThatThrownBy(() -> emailService.sendCustomerLoginOtp("bad@test.com", "123456"))
+                    .isInstanceOf(EmailDeliveryException.class)
+                    .hasMessageContaining("rejected the recipient");
         }
     }
 
