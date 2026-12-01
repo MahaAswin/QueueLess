@@ -8,6 +8,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.MailAuthenticationException;
+import org.springframework.mail.MailSendException;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
@@ -16,7 +17,13 @@ import javax.net.ssl.SSLException;
 import java.net.ConnectException;
 import java.net.SocketTimeoutException;
 import java.net.UnknownHostException;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Locale;
+import java.util.Set;
+import java.util.regex.Pattern;
 
 @Slf4j
 @Service
@@ -146,96 +153,188 @@ public class EmailService {
         } catch (EmailDeliveryException ex) {
             throw ex;
         } catch (Exception ex) {
-            log.error("Brevo SMTP failed to dispatch email [{}] to [{}]: {}",
-                    subject, maskedRecipient, ex.getClass().getSimpleName());
+            String failureCategory = classifySmtpFailure(ex);
+            Throwable directCause = ex.getCause();
+            Throwable rootCause = findDeepestRootCause(ex);
+            String sanitizedSummary = sanitizeSensitiveData(
+                    collectExceptionMessages(ex), login, key, cleanRecipient, senderEmail);
+
+            log.error(
+                    "Brevo SMTP failed [category={}] for email [{}] to [{}] via [{}:{}] | exception={} | cause={} | rootCause={}: {} | details={}",
+                    failureCategory,
+                    subject,
+                    maskedRecipient,
+                    smtpHost,
+                    smtpPort,
+                    ex.getClass().getName(),
+                    directCause != null ? directCause.getClass().getName() : "none",
+                    rootCause.getClass().getName(),
+                    sanitizeSensitiveData(rootCause.getMessage(), login, key, cleanRecipient, senderEmail),
+                    sanitizedSummary,
+                    ex
+            );
             throw new EmailDeliveryException(diagnoseSmtpException(ex, senderEmail), ex);
         }
     }
 
     /**
-     * Translate SMTP exceptions into safe, actionable messages without exposing credentials or OTPs.
+     * Classify the SMTP failure into a clear diagnostic category.
      */
-    private String diagnoseSmtpException(Exception ex, String senderEmail) {
+    String classifySmtpFailure(Throwable ex) {
         if (ex instanceof MailAuthenticationException || containsCause(ex, AuthenticationFailedException.class)) {
-            return "Brevo SMTP authentication failed. Please verify BREVO_SMTP_LOGIN and BREVO_SMTP_KEY.";
+            return "AUTHENTICATION_FAILED";
         }
-
         String combinedMessage = collectExceptionMessages(ex).toLowerCase(Locale.ROOT);
-
         if (combinedMessage.contains("535") || combinedMessage.contains("authentication failed")
                 || combinedMessage.contains("invalid credentials")) {
-            return "Brevo SMTP authentication failed. Please verify BREVO_SMTP_LOGIN and BREVO_SMTP_KEY.";
+            return "AUTHENTICATION_FAILED";
         }
-
         if (combinedMessage.contains("sender") || combinedMessage.contains("not verified")
                 || combinedMessage.contains("from address") || combinedMessage.contains("553")) {
-            return "Brevo SMTP rejected the sender address (" + maskEmail(senderEmail)
-                    + "). Ensure the sender is verified in Brevo.";
+            return "INVALID_OR_UNVERIFIED_SENDER";
         }
-
         if (containsCause(ex, SocketTimeoutException.class)
                 || combinedMessage.contains("connect timed out")
                 || combinedMessage.contains("timed out")
                 || combinedMessage.contains("timeout")) {
-            return "Brevo SMTP connection timed out for host " + smtpHost + ", port " + smtpPort + ".";
+            return "CONNECTION_TIMEOUT";
         }
-
         if (containsCause(ex, SSLException.class)
                 || combinedMessage.contains("starttls")
                 || combinedMessage.contains("ssl")
                 || combinedMessage.contains("tls")
                 || combinedMessage.contains("pkix")) {
-            return "Brevo SMTP TLS/SSL handshake failed on " + smtpHost + ":" + smtpPort + ".";
+            return "TLS_SSL_FAILURE";
         }
-
         if (containsCause(ex, ConnectException.class)
                 || containsCause(ex, UnknownHostException.class)
                 || combinedMessage.contains("connection refused")) {
-            return "Unable to connect to Brevo SMTP server (" + smtpHost + ":" + smtpPort + ").";
+            return "CONNECTION_REFUSED";
         }
-
         if (containsCause(ex, SendFailedException.class)
                 || combinedMessage.contains("recipient")
                 || combinedMessage.contains("550")
                 || combinedMessage.contains("551")
                 || combinedMessage.contains("552")
                 || combinedMessage.contains("554")) {
-            return "Brevo SMTP rejected the recipient email address.";
+            return "RECIPIENT_REJECTED";
         }
+        return "SMTP_ERROR";
+    }
 
-        return "Unable to deliver verification email via Brevo SMTP. Please try again.";
+    /**
+     * Translate SMTP exceptions into safe, actionable messages without exposing credentials or OTPs.
+     */
+    private String diagnoseSmtpException(Exception ex, String senderEmail) {
+        String category = classifySmtpFailure(ex);
+        return switch (category) {
+            case "AUTHENTICATION_FAILED" ->
+                    "Brevo SMTP authentication failed. Please verify BREVO_SMTP_LOGIN and BREVO_SMTP_KEY.";
+            case "INVALID_OR_UNVERIFIED_SENDER" ->
+                    "Brevo SMTP rejected the sender address (" + maskEmail(senderEmail)
+                            + "). Ensure the sender is verified in Brevo.";
+            case "CONNECTION_TIMEOUT" ->
+                    "Brevo SMTP connection timed out for host " + smtpHost + ", port " + smtpPort + ".";
+            case "TLS_SSL_FAILURE" ->
+                    "Brevo SMTP TLS/SSL handshake failed on " + smtpHost + ":" + smtpPort + ".";
+            case "CONNECTION_REFUSED" ->
+                    "Unable to connect to Brevo SMTP server (" + smtpHost + ":" + smtpPort + ").";
+            case "RECIPIENT_REJECTED" ->
+                    "Brevo SMTP rejected the recipient email address.";
+            default ->
+                    "Unable to deliver verification email via Brevo SMTP. Please try again.";
+        };
     }
 
     private boolean containsCause(Throwable ex, Class<? extends Throwable> targetType) {
-        Throwable current = ex;
-        while (current != null) {
-            if (targetType.isInstance(current)) {
+        for (Throwable t : flattenExceptions(ex)) {
+            if (targetType.isInstance(t)) {
                 return true;
             }
-            if (current.getCause() == current) {
-                break;
-            }
-            current = current.getCause();
         }
         return false;
     }
 
+    private Throwable findDeepestRootCause(Throwable ex) {
+        List<Throwable> all = flattenExceptions(ex);
+        if (all.isEmpty()) {
+            return ex;
+        }
+        // Prefer the deepest non-MailSendException cause
+        for (int i = all.size() - 1; i >= 0; i--) {
+            Throwable t = all.get(i);
+            if (!(t instanceof MailSendException)) {
+                return t;
+            }
+        }
+        return all.get(all.size() - 1);
+    }
+
     private String collectExceptionMessages(Throwable ex) {
         StringBuilder sb = new StringBuilder();
-        Throwable current = ex;
-        while (current != null) {
+        for (Throwable current : flattenExceptions(ex)) {
             if (current.getMessage() != null && !current.getMessage().isBlank()) {
                 if (sb.length() > 0) {
                     sb.append(" | ");
                 }
-                sb.append(current.getMessage());
+                sb.append(current.getClass().getSimpleName()).append(": ").append(current.getMessage());
             }
-            if (current.getCause() == current) {
-                break;
+        }
+        return sb.toString();
+    }
+
+    /**
+     * Traverses both getCause() chains and Spring MailSendException.getMessageExceptions().
+     */
+    private List<Throwable> flattenExceptions(Throwable root) {
+        List<Throwable> result = new ArrayList<>();
+        Set<Throwable> visited = Collections.newSetFromMap(new IdentityHashMap<>());
+        collectThrowables(root, result, visited);
+        return result;
+    }
+
+    private void collectThrowables(Throwable current, List<Throwable> result, Set<Throwable> visited) {
+        while (current != null && visited.add(current)) {
+            result.add(current);
+            if (current instanceof MailSendException mse) {
+                Exception[] nested = mse.getMessageExceptions();
+                if (nested != null) {
+                    for (Exception n : nested) {
+                        collectThrowables(n, result, visited);
+                    }
+                }
             }
             current = current.getCause();
         }
-        return sb.toString();
+    }
+
+    private static final Pattern SECRET_TOKEN_PATTERN = Pattern.compile("(xsmtpsib|xkeysib)-[A-Za-z0-9\\-_]+");
+
+    private String sanitizeSensitiveData(
+            String text,
+            String login,
+            String key,
+            String recipientEmail,
+            String senderEmail
+    ) {
+        if (text == null || text.isBlank()) {
+            return "";
+        }
+        String sanitized = text;
+        if (key != null && !key.isBlank()) {
+            sanitized = sanitized.replace(key, "[REDACTED_KEY]");
+        }
+        if (login != null && !login.isBlank()) {
+            sanitized = sanitized.replace(login, "[REDACTED_LOGIN]");
+        }
+        if (recipientEmail != null && !recipientEmail.isBlank()) {
+            sanitized = sanitized.replace(recipientEmail, maskEmail(recipientEmail));
+        }
+        if (senderEmail != null && !senderEmail.isBlank()) {
+            sanitized = sanitized.replace(senderEmail, maskEmail(senderEmail));
+        }
+        sanitized = SECRET_TOKEN_PATTERN.matcher(sanitized).replaceAll("$1-[REDACTED]");
+        return sanitized;
     }
 
     /**

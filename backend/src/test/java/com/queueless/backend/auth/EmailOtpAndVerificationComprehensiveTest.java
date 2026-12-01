@@ -233,6 +233,25 @@ class EmailOtpAndVerificationComprehensiveTest {
         }
 
         @Test
+        @DisplayName("MailSendException with SocketTimeoutException in failedMessages (getCause == null) is classified as CONNECTION_TIMEOUT")
+        void smtpTimeoutInFailedMessagesThrows() {
+            MimeMessage mimeMessage = new MimeMessage(Session.getInstance(new Properties()));
+            when(mailSender.createMimeMessage()).thenReturn(mimeMessage);
+            MailSendException mse = new MailSendException(
+                    "Failed messages",
+                    null,
+                    java.util.Map.of(mimeMessage, new jakarta.mail.MessagingException("Connect failed", new SocketTimeoutException("Connect timed out")))
+            );
+            doThrow(mse).when(mailSender).send(any(MimeMessage.class));
+
+            assertThat(emailService.classifySmtpFailure(mse)).isEqualTo("CONNECTION_TIMEOUT");
+            assertThatThrownBy(() -> emailService.sendCustomerLoginOtp("test@test.com", "123456"))
+                    .isInstanceOf(EmailDeliveryException.class)
+                    .hasMessageContaining("timed out")
+                    .hasMessageContaining("smtp-relay.brevo.com");
+        }
+
+        @Test
         @DisplayName("SMTP TLS/SSL handshake failure throws EmailDeliveryException")
         void smtpTlsFailureThrows() {
             MimeMessage mimeMessage = new MimeMessage(Session.getInstance(new Properties()));
