@@ -37,7 +37,7 @@ public class AdminSettingsService {
     @Value("${queueless.qr.expiration-minutes:30}")
     private int defaultQrExpirationMinutes;
 
-    @Value("${queueless.admin.default-email:admin@queueless.com}")
+    @Value("${queueless.admin.default-email:queueless.contact@gmail.com}")
     private String defaultAdminEmail;
 
     @Value("${queueless.jwt.access-token-expiration-ms:900000}")

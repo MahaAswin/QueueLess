@@ -57,11 +57,25 @@ public class DevelopmentDataInitializer implements CommandLineRunner {
             );
 
             // Initial account for admin as standard user (promoted by AdminPromotionInitializer)
+            Optional<User> targetAdminOpt = userRepository.findByEmail("queueless.contact@gmail.com");
+            if (targetAdminOpt.isEmpty()) {
+                userRepository.findByEmail("admin@queueless.com").ifPresent(legacyAdmin -> {
+                    legacyAdmin.setEmail("queueless.contact@gmail.com");
+                    legacyAdmin.setPassword(passwordEncoder.encode("password"));
+                    userRepository.save(legacyAdmin);
+                    log.info("Updated seeded admin account email to [queueless.contact@gmail.com].");
+                });
+            } else {
+                User existingAdmin = targetAdminOpt.get();
+                existingAdmin.setPassword(passwordEncoder.encode("password"));
+                userRepository.save(existingAdmin);
+            }
+
             getOrCreateUser(
-                    "admin@queueless.com",
+                    "queueless.contact@gmail.com",
                     "QueueLess Admin",
                     "9990000003",
-                    "password123",
+                    "password",
                     Role.CUSTOMER
             );
 
