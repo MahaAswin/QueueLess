@@ -16,7 +16,7 @@ public class MailConfig {
     @Value("${spring.mail.host:${MAIL_HOST:smtp.gmail.com}}")
     private String host;
 
-    @Value("${spring.mail.port:${MAIL_PORT:587}}")
+    @Value("${spring.mail.port:${MAIL_PORT:465}}")
     private int port;
 
     @Value("${spring.mail.username:${MAIL_USERNAME:}}")
@@ -29,7 +29,7 @@ public class MailConfig {
     public JavaMailSender javaMailSender() {
         JavaMailSenderImpl mailSender = new JavaMailSenderImpl();
         String targetHost = (host != null && !host.isBlank()) ? host.trim() : "smtp.gmail.com";
-        int targetPort = (port > 0) ? port : 587;
+        int targetPort = (port > 0) ? port : 465;
 
         mailSender.setHost(targetHost);
         mailSender.setPort(targetPort);
@@ -52,14 +52,15 @@ public class MailConfig {
         props.put("mail.smtp.timeout", "10000");
         props.put("mail.smtp.writetimeout", "10000");
 
-        // Protocol differentiation: Port 465 uses SSL; Port 587 uses STARTTLS
+        // Protocol differentiation: Port 465 uses implicit SSL (SMTPS); Port 587 uses STARTTLS
         if (targetPort == 465) {
             props.put("mail.smtp.ssl.enable", "true");
             props.put("mail.smtp.starttls.enable", "false");
+            props.put("mail.smtp.starttls.required", "false");
             props.put("mail.smtp.socketFactory.port", "465");
             props.put("mail.smtp.socketFactory.class", "javax.net.ssl.SSLSocketFactory");
             props.put("mail.smtp.socketFactory.fallback", "false");
-            log.info("Configured JavaMailSender with SSL (SMTPS) on [{}:{}]", targetHost, targetPort);
+            log.info("Configured JavaMailSender with implicit SSL (SMTPS) on [{}:{}]", targetHost, targetPort);
         } else {
             props.put("mail.smtp.starttls.enable", "true");
             props.put("mail.smtp.starttls.required", "true");

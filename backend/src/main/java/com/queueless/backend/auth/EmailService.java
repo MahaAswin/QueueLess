@@ -19,7 +19,7 @@ public class EmailService {
     @Value("${spring.mail.host:${MAIL_HOST:smtp.gmail.com}}")
     private String mailHost;
 
-    @Value("${spring.mail.port:${MAIL_PORT:587}}")
+    @Value("${spring.mail.port:${MAIL_PORT:465}}")
     private int mailPort;
 
     @Value("${spring.mail.username:${MAIL_USERNAME:}}")
