@@ -149,6 +149,39 @@ export const getShopImage = (shop?: Partial<Shop> | null): string => {
 };
 
 /**
+ * Product image resolver:
+ * 1. Displays local uploaded image first when present.
+ * 2. Provides external URL image as fallback/alt when both are present.
+ */
+export const getProductImageSources = (
+  product?: { imageUrl?: string; localImageUrl?: string; altImageUrl?: string } | null
+): { primarySrc?: string; fallbackSrc?: string } => {
+  if (!product) {
+    return {};
+  }
+
+  const resolve = (val?: string) => {
+    if (!val || typeof val !== 'string' || !val.trim()) {
+      return undefined;
+    }
+    const trimmed = val.trim();
+    if (trimmed.startsWith('/api/uploads') || trimmed.startsWith('uploads/')) {
+      return resolveMediaUrl(trimmed);
+    }
+    return trimmed;
+  };
+
+  const localSrc = resolve(product.localImageUrl);
+  const altSrc = resolve(product.altImageUrl);
+  const legacySrc = resolve(product.imageUrl);
+
+  const primarySrc = localSrc || legacySrc || altSrc;
+  const fallbackSrc = altSrc && altSrc !== primarySrc ? altSrc : undefined;
+
+  return { primarySrc, fallbackSrc };
+};
+
+/**
  * Opens navigation directions to shop coordinates in external map app.
  */
 export const openShopNavigation = (latitude?: number | null, longitude?: number | null) => {

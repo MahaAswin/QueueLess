@@ -48,4 +48,20 @@ export const productService = {
     const response = await apiClient.patch<Product>(`/api/products/${productId}/stock`, { stockQuantity });
     return response.data;
   },
+
+  async uploadProductImage(productId: string, file: File): Promise<Product> {
+    const formData = new FormData();
+    formData.append('file', file);
+    const response = await apiClient.post<Product>(`/api/products/${productId}/image`, formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
+    return response.data;
+  },
+
+  async removeProductImage(productId: string): Promise<Product> {
+    const response = await apiClient.delete<Product>(`/api/products/${productId}/image`);
+    return response.data;
+  },
 };

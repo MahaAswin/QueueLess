@@ -12,12 +12,18 @@ import com.queueless.backend.user.Role;
 import com.queueless.backend.user.User;
 import com.queueless.backend.user.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.File;
+import java.io.IOException;
 import java.math.BigDecimal;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -29,6 +35,9 @@ public class ProductService {
     private final ProductRepository productRepository;
     private final ShopRepository shopRepository;
     private final UserRepository userRepository;
+
+    @Value("${queueless.upload.dir:uploads}")
+    private String uploadDir;
 
     @Transactional
     public ProductResponse createProduct(UUID shopId, CreateProductRequest request, String currentUserEmail) {
@@ -47,6 +56,14 @@ public class ProductService {
         validatePrice(request.getPrice());
         validateStockQuantity(request.getStockQuantity());
 
+        String cleanAltUrl = trimToNull(request.getAltImageUrl());
+        if (cleanAltUrl == null && request.getImageUrl() != null && !request.getImageUrl().trim().startsWith("/api/uploads/")) {
+            cleanAltUrl = trimToNull(request.getImageUrl());
+        }
+        String cleanLocalUrl = (request.getImageUrl() != null && request.getImageUrl().trim().startsWith("/api/uploads/"))
+                ? trimToNull(request.getImageUrl())
+                : null;
+
         Product product = Product.builder()
                 .shop(shop)
                 .name(request.getName())
@@ -54,7 +71,9 @@ public class ProductService {
                 .price(request.getPrice())
                 .stockQuantity(request.getStockQuantity())
                 .category(request.getCategory())
-                .imageUrl(request.getImageUrl())
+                .localImageUrl(cleanLocalUrl)
+                .altImageUrl(cleanAltUrl)
+                .imageUrl(cleanLocalUrl != null ? cleanLocalUrl : cleanAltUrl)
                 .available(request.getAvailable() != null ? request.getAvailable() : true)
                 .build();
 
@@ -90,9 +109,12 @@ public class ProductService {
             product.setCategory(request.getCategory());
         }
 
-        if (request.getImageUrl() != null) {
-            product.setImageUrl(request.getImageUrl());
+        if (request.getAltImageUrl() != null) {
+            product.setAltImageUrl(trimToNull(request.getAltImageUrl()));
+        } else if (request.getImageUrl() != null && !request.getImageUrl().trim().startsWith("/api/uploads/")) {
+            product.setAltImageUrl(trimToNull(request.getImageUrl()));
         }
+        product.setImageUrl(product.getEffectiveImageUrl());
 
         if (request.getAvailable() != null) {
             product.setAvailable(request.getAvailable());
@@ -223,6 +245,75 @@ public class ProductService {
         if (price == null || price.compareTo(BigDecimal.ZERO) <= 0) {
             throw new IllegalArgumentException("Product price must be greater than 0");
         }
+    }
+
+    @Transactional
+    public ProductResponse uploadProductImage(UUID productId, MultipartFile file, String currentUserEmail) {
+        Product product = getProductEntityById(productId);
+        verifyShopOwnership(product.getShop(), currentUserEmail, "upload image for");
+
+        if (file == null || file.isEmpty()) {
+            throw new IllegalArgumentException("Uploaded file cannot be empty");
+        }
+
+        if (file.getSize() > 5 * 1024 * 1024) {
+            throw new IllegalArgumentException("File size exceeds the 5MB maximum limit");
+        }
+
+        String contentType = file.getContentType();
+        if (contentType == null || (!contentType.equalsIgnoreCase("image/jpeg")
+                && !contentType.equalsIgnoreCase("image/jpg")
+                && !contentType.equalsIgnoreCase("image/png")
+                && !contentType.equalsIgnoreCase("image/webp"))) {
+            throw new IllegalArgumentException("Unsupported image format. Allowed formats: JPG, JPEG, PNG, WEBP");
+        }
+
+        String originalFilename = file.getOriginalFilename();
+        String ext = "jpg";
+        if (originalFilename != null && originalFilename.contains(".")) {
+            ext = originalFilename.substring(originalFilename.lastIndexOf(".") + 1).toLowerCase();
+        } else if (contentType.contains("/")) {
+            ext = contentType.substring(contentType.indexOf("/") + 1).toLowerCase();
+        }
+
+        try {
+            Path targetDir = Paths.get(uploadDir, "products").toAbsolutePath().normalize();
+            File dirFile = targetDir.toFile();
+            if (!dirFile.exists()) {
+                dirFile.mkdirs();
+            }
+
+            String fileName = "prod_" + product.getId().toString().replace("-", "") + "_" + System.currentTimeMillis() + "." + ext;
+            Path targetFile = targetDir.resolve(fileName);
+            file.transferTo(targetFile.toFile());
+
+            String localUrl = "/api/uploads/products/" + fileName;
+            product.setLocalImageUrl(localUrl);
+            product.setImageUrl(product.getEffectiveImageUrl());
+            Product saved = productRepository.save(product);
+            return ProductResponse.fromEntity(saved);
+        } catch (IOException e) {
+            throw new RuntimeException("Failed to store uploaded product image", e);
+        }
+    }
+
+    @Transactional
+    public ProductResponse removeProductImage(UUID productId, String currentUserEmail) {
+        Product product = getProductEntityById(productId);
+        verifyShopOwnership(product.getShop(), currentUserEmail, "remove image for");
+
+        product.setLocalImageUrl(null);
+        product.setImageUrl(product.getEffectiveImageUrl());
+        Product saved = productRepository.save(product);
+        return ProductResponse.fromEntity(saved);
+    }
+
+    private String trimToNull(String value) {
+        if (value == null) {
+            return null;
+        }
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 
     private void validateStockQuantity(Integer stockQuantity) {

@@ -1,6 +1,7 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { X, Check, AlertCircle } from 'lucide-react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { X, Check, AlertCircle, Upload, Trash2, Image as ImageIcon } from 'lucide-react';
 import { Button } from '../../../components/ui/Button';
+import { resolveMediaUrl } from '../../../api/config';
 import {
   PRODUCT_CATEGORY_LABELS,
   getRelevantProductCategories,
@@ -17,7 +18,11 @@ import {
 interface ProductFormModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSubmit: (payload: CreateProductPayload | UpdateProductPayload) => Promise<boolean>;
+  onSubmit: (
+    payload: CreateProductPayload | UpdateProductPayload,
+    localImageFile?: File | null,
+    removeLocalImage?: boolean
+  ) => Promise<boolean>;
   editingProduct?: Product | null;
   submitting?: boolean;
   shopCategory?: ShopCategory;
@@ -49,11 +54,24 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
   const [category, setCategory] = useState<ProductCategory>(defaultCategory);
   const [stockQuantity, setStockQuantity] = useState<string>('10');
   const [imageUrl, setImageUrl] = useState('');
+  const [localImageFile, setLocalImageFile] = useState<File | null>(null);
+  const [localPreviewUrl, setLocalPreviewUrl] = useState<string>('');
+  const [existingLocalImageUrl, setExistingLocalImageUrl] = useState<string>('');
+  const [removeLocalImage, setRemoveLocalImage] = useState(false);
   const [available, setAvailable] = useState(true);
   const [imageError, setImageError] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   // Validation errors
   const [errors, setErrors] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    return () => {
+      if (localPreviewUrl && localPreviewUrl.startsWith('blob:')) {
+        URL.revokeObjectURL(localPreviewUrl);
+      }
+    };
+  }, [localPreviewUrl]);
 
   useEffect(() => {
     if (editingProduct) {
@@ -64,7 +82,17 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
       setStockQuantity(
         editingProduct.stockQuantity !== undefined ? String(editingProduct.stockQuantity) : '0'
       );
-      setImageUrl(editingProduct.imageUrl || '');
+      const isLegacyLocal = Boolean(
+        !editingProduct.localImageUrl && editingProduct.imageUrl?.startsWith('/api/uploads/')
+      );
+      const savedLocal = editingProduct.localImageUrl || (isLegacyLocal ? editingProduct.imageUrl || '' : '');
+      const savedAlt =
+        editingProduct.altImageUrl || (!isLegacyLocal ? editingProduct.imageUrl || '' : '');
+      setExistingLocalImageUrl(savedLocal);
+      setImageUrl(savedAlt);
+      setLocalImageFile(null);
+      setLocalPreviewUrl('');
+      setRemoveLocalImage(false);
       setAvailable(editingProduct.available !== undefined ? editingProduct.available : true);
     } else {
       // Defaults for create
@@ -74,6 +102,10 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
       setCategory(defaultCategory);
       setStockQuantity('10');
       setImageUrl('');
+      setExistingLocalImageUrl('');
+      setLocalImageFile(null);
+      setLocalPreviewUrl('');
+      setRemoveLocalImage(false);
       setAvailable(true);
     }
     setErrors({});
@@ -117,21 +149,83 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
     return Object.keys(newErrors).length === 0;
   };
 
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+    if (!allowedTypes.includes(file.type.toLowerCase())) {
+      setErrors((prev) => ({ ...prev, localImage: 'Unsupported format. Allowed: JPG, JPEG, PNG, WEBP.' }));
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setErrors((prev) => ({ ...prev, localImage: 'Image size must be 5MB or less.' }));
+      return;
+    }
+
+    if (localPreviewUrl && localPreviewUrl.startsWith('blob:')) {
+      URL.revokeObjectURL(localPreviewUrl);
+    }
+
+    setErrors((prev) => {
+      const next = { ...prev };
+      delete next.localImage;
+      return next;
+    });
+    setLocalImageFile(file);
+    setLocalPreviewUrl(URL.createObjectURL(file));
+    setRemoveLocalImage(false);
+    setImageError(false);
+  };
+
+  const handleRemoveLocalImage = () => {
+    if (localPreviewUrl && localPreviewUrl.startsWith('blob:')) {
+      URL.revokeObjectURL(localPreviewUrl);
+    }
+    setLocalImageFile(null);
+    setLocalPreviewUrl('');
+    setExistingLocalImageUrl('');
+    setRemoveLocalImage(true);
+    setImageError(false);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
+
+  const activeLocalSrc =
+    localPreviewUrl ||
+    (!removeLocalImage && existingLocalImageUrl ? resolveMediaUrl(existingLocalImageUrl) : '');
+  const trimmedExternalUrl = imageUrl.trim();
+  const primaryPreviewSrc = activeLocalSrc || trimmedExternalUrl;
+  const hasBothImages = Boolean(activeLocalSrc && trimmedExternalUrl);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!validate()) return;
 
-    const payload: CreateProductPayload = {
-      name: name.trim(),
-      description: description.trim() || undefined,
-      price: parseFloat(price),
-      category,
-      stockQuantity: parseInt(stockQuantity, 10),
-      imageUrl: imageUrl.trim() || undefined,
-      available,
-    };
+    const payload: CreateProductPayload | UpdateProductPayload = isEdit
+      ? {
+          name: name.trim(),
+          description: description.trim() || undefined,
+          price: parseFloat(price),
+          category,
+          stockQuantity: parseInt(stockQuantity, 10),
+          altImageUrl: trimmedExternalUrl,
+          available,
+        }
+      : {
+          name: name.trim(),
+          description: description.trim() || undefined,
+          price: parseFloat(price),
+          category,
+          stockQuantity: parseInt(stockQuantity, 10),
+          imageUrl: trimmedExternalUrl || undefined,
+          altImageUrl: trimmedExternalUrl || undefined,
+          available,
+        };
 
-    const success = await onSubmit(payload);
+    const success = await onSubmit(payload, localImageFile, removeLocalImage);
     if (success) {
       onClose();
     }
@@ -329,10 +423,92 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
               )}
             </div>
 
-            {/* Image URL & Preview */}
+            {/* Product Images: Local Upload + Optional URL Fallback */}
             <div className="form-group" style={{ margin: 0 }}>
               <label className="form-label" style={{ fontSize: 13, fontWeight: 600 }}>
-                Image URL (Optional)
+                Product Image (Optional)
+              </label>
+
+              {/* Local File Upload */}
+              <div
+                style={{
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  alignItems: 'center',
+                  gap: 10,
+                  padding: '10px 12px',
+                  borderRadius: 'var(--radius-md)',
+                  border: '1px dashed var(--color-border)',
+                  backgroundColor: 'var(--color-surface-subtle)',
+                  marginBottom: 10,
+                }}
+              >
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/jpeg,image/jpg,image/png,image/webp"
+                  onChange={handleFileChange}
+                  style={{ display: 'none' }}
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  icon={<Upload size={14} />}
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  {activeLocalSrc ? 'Replace Local Image' : 'Upload from Device'}
+                </Button>
+
+                {activeLocalSrc && (
+                  <>
+                    <span
+                      style={{
+                        fontSize: 12,
+                        color: 'var(--color-primary)',
+                        fontWeight: 600,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 4,
+                        maxWidth: 190,
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      <ImageIcon size={13} />
+                      {localImageFile ? localImageFile.name : 'Uploaded image active'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleRemoveLocalImage}
+                      style={{
+                        marginLeft: 'auto',
+                        background: 'transparent',
+                        border: 'none',
+                        color: 'var(--color-error)',
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 4,
+                        fontSize: 12,
+                        fontWeight: 600,
+                      }}
+                    >
+                      <Trash2 size={13} /> Remove
+                    </button>
+                  </>
+                )}
+              </div>
+              {errors.localImage && (
+                <span style={{ fontSize: 12, color: 'var(--color-error)', marginBottom: 6, display: 'block' }}>
+                  {errors.localImage}
+                </span>
+              )}
+
+              {/* Image URL (Primary if no local image, or Alt/Fallback if local image is present) */}
+              <label className="form-label" style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-text-muted)' }}>
+                Image URL {activeLocalSrc ? '(Alt / Fallback)' : '(Optional)'}
               </label>
               <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
                 <input
@@ -346,30 +522,42 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                   className="form-input"
                   style={{ flex: 1, borderColor: errors.imageUrl ? 'var(--color-error)' : undefined }}
                 />
-                {imageUrl && !imageError && (
+                {primaryPreviewSrc && !imageError && (
                   <div
                     style={{
-                      width: 40,
-                      height: 40,
+                      width: 42,
+                      height: 42,
                       borderRadius: 'var(--radius-sm)',
                       overflow: 'hidden',
                       border: '1px solid var(--color-border)',
                       flexShrink: 0,
                       backgroundColor: 'var(--color-surface-subtle)',
                     }}
+                    title={activeLocalSrc ? 'Displaying local image' : 'Displaying URL image'}
                   >
                     <img
-                      src={imageUrl}
+                      src={primaryPreviewSrc}
                       alt="Preview"
-                      onError={() => setImageError(true)}
+                      onError={(e) => {
+                        if (activeLocalSrc && trimmedExternalUrl && e.currentTarget.src !== trimmedExternalUrl) {
+                          e.currentTarget.src = trimmedExternalUrl;
+                        } else {
+                          setImageError(true);
+                        }
+                      }}
                       style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                     />
                   </div>
                 )}
               </div>
+              {hasBothImages && (
+                <span style={{ fontSize: 11.5, color: 'var(--color-primary)', marginTop: 4, display: 'block' }}>
+                  Both set: local image will be displayed first, and the URL image will serve as its fallback/alt.
+                </span>
+              )}
               {imageError && (
                 <span style={{ fontSize: 12, color: 'var(--color-warning)', marginTop: 4, display: 'flex', alignItems: 'center', gap: 4 }}>
-                  <AlertCircle size={12} /> Preview failed to load (check URL)
+                  <AlertCircle size={12} /> Preview failed to load (check image)
                 </span>
               )}
               {errors.imageUrl && (

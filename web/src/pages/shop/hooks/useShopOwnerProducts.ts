@@ -190,11 +190,17 @@ export const useShopOwnerProducts = () => {
     }
   };
 
-  const handleCreateProduct = async (payload: CreateProductPayload): Promise<boolean> => {
+  const handleCreateProduct = async (
+    payload: CreateProductPayload,
+    localImageFile?: File | null
+  ): Promise<boolean> => {
     if (!selectedShopId) return false;
     setActionLoading(true);
     try {
-      const newProd = await productService.createProduct(selectedShopId, payload);
+      let newProd = await productService.createProduct(selectedShopId, payload);
+      if (localImageFile) {
+        newProd = await productService.uploadProductImage(newProd.id, localImageFile);
+      }
       setProducts((prev) => [newProd, ...prev]);
       return true;
     } catch (err: any) {
@@ -207,11 +213,18 @@ export const useShopOwnerProducts = () => {
 
   const handleUpdateProduct = async (
     productId: string,
-    payload: UpdateProductPayload
+    payload: UpdateProductPayload,
+    localImageFile?: File | null,
+    removeLocalImage?: boolean
   ): Promise<boolean> => {
     setActionLoading(true);
     try {
-      const updated = await productService.updateProduct(productId, payload);
+      let updated = await productService.updateProduct(productId, payload);
+      if (localImageFile) {
+        updated = await productService.uploadProductImage(productId, localImageFile);
+      } else if (removeLocalImage) {
+        updated = await productService.removeProductImage(productId);
+      }
       setProducts((prev) => prev.map((p) => (p.id === productId ? updated : p)));
       return true;
     } catch (err: any) {

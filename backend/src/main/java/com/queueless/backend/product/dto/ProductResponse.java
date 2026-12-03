@@ -26,6 +26,8 @@ public class ProductResponse {
     private Integer stockQuantity;
     private ProductCategory category;
     private String imageUrl;
+    private String localImageUrl;
+    private String altImageUrl;
     private Boolean available;
     private Instant createdAt;
     private Instant updatedAt;
@@ -40,7 +42,9 @@ public class ProductResponse {
                 .price(product.getPrice())
                 .stockQuantity(product.getStockQuantity())
                 .category(product.getCategory())
-                .imageUrl(product.getImageUrl())
+                .imageUrl(product.getEffectiveImageUrl())
+                .localImageUrl(product.getLocalImageUrl())
+                .altImageUrl(product.getAltImageUrl())
                 .available(product.getAvailable())
                 .createdAt(product.getCreatedAt())
                 .updatedAt(product.getUpdatedAt())

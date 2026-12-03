@@ -116,6 +116,8 @@ export interface Product {
   price: number;
   category: ProductCategory;
   imageUrl?: string;
+  localImageUrl?: string;
+  altImageUrl?: string;
   available: boolean;
   stockQuantity: number;
   unit?: string;
@@ -130,6 +132,7 @@ export interface CreateProductPayload {
   price: number;
   category: ProductCategory;
   imageUrl?: string;
+  altImageUrl?: string;
   stockQuantity: number;
   unit?: string;
   available?: boolean;
@@ -142,6 +145,7 @@ export interface UpdateProductPayload {
   price?: number;
   category?: ProductCategory;
   imageUrl?: string;
+  altImageUrl?: string;
   available?: boolean;
   stockQuantity?: number;
   unit?: string;

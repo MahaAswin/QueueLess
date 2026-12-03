@@ -66,8 +66,24 @@ public class Product {
     @Column(nullable = false)
     private ProductCategory category;
 
-    @Column
+    @Column(length = 500)
     private String imageUrl;
+
+    @Column(length = 500)
+    private String localImageUrl;
+
+    @Column(length = 500)
+    private String altImageUrl;
+
+    public String getEffectiveImageUrl() {
+        if (this.localImageUrl != null && !this.localImageUrl.isBlank()) {
+            return this.localImageUrl;
+        }
+        if (this.altImageUrl != null && !this.altImageUrl.isBlank()) {
+            return this.altImageUrl;
+        }
+        return this.imageUrl;
+    }
 
     @Column(nullable = false)
     private Boolean available;

@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
+import { ProductImage } from '../../components/ui/ProductImage';
 import {
   Store,
   MapPin,
@@ -1044,15 +1045,11 @@ export const ShopDetailsPage: React.FC = () => {
                 overflow: 'hidden',
               }}
             >
-              {product.imageUrl ? (
-                <img
-                  src={product.imageUrl}
-                  alt={product.name}
-                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                />
-              ) : (
-                <Package size={26} color="var(--color-primary)" />
-              )}
+              <ProductImage
+                product={product}
+                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                fallbackIcon={<Package size={26} color="var(--color-primary)" />}
+              />
             </div>
 
             {/* Badges */}

@@ -36,5 +36,8 @@ public class UpdateProductRequest {
     @Size(max = 500, message = "Image URL cannot exceed 500 characters")
     private String imageUrl;
 
+    @Size(max = 500, message = "Fallback image URL cannot exceed 500 characters")
+    private String altImageUrl;
+
     private Boolean available;
 }

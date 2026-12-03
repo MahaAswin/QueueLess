@@ -77,11 +77,15 @@ export const ShopProductsPage: React.FC = () => {
   };
 
   // Submit Handler for Form Modal (Create or Edit)
-  const handleFormSubmit = async (payload: CreateProductPayload | UpdateProductPayload) => {
+  const handleFormSubmit = async (
+    payload: CreateProductPayload | UpdateProductPayload,
+    localImageFile?: File | null,
+    removeLocalImage?: boolean
+  ) => {
     if (editingProduct) {
-      return await handleUpdateProduct(editingProduct.id, payload);
+      return await handleUpdateProduct(editingProduct.id, payload, localImageFile, removeLocalImage);
     } else {
-      return await handleCreateProduct(payload as CreateProductPayload);
+      return await handleCreateProduct(payload as CreateProductPayload, localImageFile);
     }
   };
 

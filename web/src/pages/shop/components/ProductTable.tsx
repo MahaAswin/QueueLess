@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Edit2, Trash2, Package, Check, X } from 'lucide-react';
 import { formatCurrency } from '../../../utils/formatters';
 import { PRODUCT_CATEGORY_LABELS, type Product } from '../../../types/product.types';
+import { ProductImage } from '../../../components/ui/ProductImage';
 
 interface ProductTableProps {
   products: Product[];
@@ -90,18 +91,11 @@ export const ProductTable: React.FC<ProductTableProps> = ({
                         flexShrink: 0,
                       }}
                     >
-                      {product.imageUrl ? (
-                        <img
-                          src={product.imageUrl}
-                          alt={product.name}
-                          onError={(e) => {
-                            (e.target as HTMLElement).style.display = 'none';
-                          }}
-                          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                        />
-                      ) : (
-                        <Package size={20} color="var(--color-text-light)" />
-                      )}
+                      <ProductImage
+                        product={product}
+                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                        fallbackIcon={<Package size={20} color="var(--color-text-light)" />}
+                      />
                     </div>
                     <div style={{ minWidth: 0 }}>
                       <div

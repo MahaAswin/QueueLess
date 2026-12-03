@@ -2,6 +2,7 @@ import React from 'react';
 import { Edit2, Trash2, Package } from 'lucide-react';
 import { formatCurrency } from '../../../utils/formatters';
 import { PRODUCT_CATEGORY_LABELS, type Product } from '../../../types/product.types';
+import { ProductImage } from '../../../components/ui/ProductImage';
 
 interface ProductCardListProps {
   products: Product[];
@@ -57,18 +58,11 @@ export const ProductCardList: React.FC<ProductCardListProps> = ({
                   flexShrink: 0,
                 }}
               >
-                {product.imageUrl ? (
-                  <img
-                    src={product.imageUrl}
-                    alt={product.name}
-                    onError={(e) => {
-                      (e.target as HTMLElement).style.display = 'none';
-                    }}
-                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                  />
-                ) : (
-                  <Package size={24} color="var(--color-text-light)" />
-                )}
+                <ProductImage
+                  product={product}
+                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                  fallbackIcon={<Package size={24} color="var(--color-text-light)" />}
+                />
               </div>
 
               <div style={{ flex: 1, minWidth: 0 }}>

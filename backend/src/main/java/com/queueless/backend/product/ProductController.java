@@ -61,6 +61,27 @@ public class ProductController {
         return ResponseEntity.noContent().build();
     }
 
+    @PostMapping("/products/{productId}/image")
+    @PreAuthorize("hasRole('SHOP_OWNER')")
+    public ResponseEntity<ProductResponse> uploadProductImage(
+            @PathVariable UUID productId,
+            @RequestParam(value = "file", required = false) org.springframework.web.multipart.MultipartFile file,
+            @RequestParam(value = "image", required = false) org.springframework.web.multipart.MultipartFile image,
+            Authentication authentication) {
+        org.springframework.web.multipart.MultipartFile uploadFile = file != null ? file : image;
+        ProductResponse response = productService.uploadProductImage(productId, uploadFile, authentication.getName());
+        return ResponseEntity.ok(response);
+    }
+
+    @DeleteMapping("/products/{productId}/image")
+    @PreAuthorize("hasRole('SHOP_OWNER')")
+    public ResponseEntity<ProductResponse> removeProductImage(
+            @PathVariable UUID productId,
+            Authentication authentication) {
+        ProductResponse response = productService.removeProductImage(productId, authentication.getName());
+        return ResponseEntity.ok(response);
+    }
+
     @PatchMapping("/products/{productId}/availability")
     @PreAuthorize("hasRole('SHOP_OWNER')")
     public ResponseEntity<ProductResponse> updateAvailability(
