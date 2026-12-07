@@ -13,12 +13,18 @@ import {
   Clock,
   Check,
   RotateCcw,
+  Printer,
+  Download,
 } from 'lucide-react';
 import {
   formatCurrency,
   formatOrderId,
   formatTimeLabel,
 } from '../../utils/formatters';
+import {
+  printOrderBillPdf,
+  downloadOrderBillPdf,
+} from '../../utils/billPdfGenerator';
 
 export const ShopPickupVerificationPage: React.FC = () => {
   const {
@@ -433,14 +439,40 @@ export const ShopPickupVerificationPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Action to Verify Another Order */}
-          <div style={{ textAlign: 'center', marginTop: 8 }}>
+          {/* Print / Download PDF Bill & Verify Next Order */}
+          <div
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              justifyContent: 'center',
+              gap: 12,
+              marginTop: 8,
+            }}
+          >
+            <Button
+              variant="outline"
+              size="lg"
+              onClick={() => printOrderBillPdf(verifiedOrder)}
+              icon={<Printer size={18} />}
+              style={{ minWidth: 180 }}
+            >
+              Print Bill (PDF)
+            </Button>
+            <Button
+              variant="secondary"
+              size="lg"
+              onClick={() => downloadOrderBillPdf(verifiedOrder)}
+              icon={<Download size={18} />}
+              style={{ minWidth: 180 }}
+            >
+              Download PDF
+            </Button>
             <Button
               variant="primary"
               size="lg"
               onClick={reset}
               icon={<RotateCcw size={18} />}
-              style={{ minWidth: 240 }}
+              style={{ minWidth: 220 }}
             >
               Verify Next Customer Order
             </Button>

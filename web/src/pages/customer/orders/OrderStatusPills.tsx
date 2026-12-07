@@ -56,11 +56,14 @@ export const OrderStatusPills: React.FC<OrderStatusPillsProps> = ({
     );
   }
 
+  const isCompleted = status === 'COLLECTED' || status === 'COMPLETED';
+  const effectiveAccentColor = isCompleted ? '#15803D' : accentColor;
+
   const steps = [
     { label: 'Placed', index: 0 },
     { label: 'Confirmed', index: 1 },
     { label: prepStageVerb, index: 2 },
-    { label: 'Ready', index: 3 },
+    { label: isCompleted ? 'Completed' : 'Ready', index: 3 },
   ];
 
   return (
@@ -84,8 +87,8 @@ export const OrderStatusPills: React.FC<OrderStatusPillsProps> = ({
               justifyContent: 'center',
               padding: '4px 12px',
               borderRadius: '8px',
-              backgroundColor: isCurrent ? accentColor : 'rgba(255, 255, 255, 0.7)',
-              border: isCurrent ? `1px solid ${accentColor}` : '1px solid rgba(203, 213, 225, 0.6)',
+              backgroundColor: isCurrent ? effectiveAccentColor : 'rgba(255, 255, 255, 0.7)',
+              border: isCurrent ? `1px solid ${effectiveAccentColor}` : '1px solid rgba(203, 213, 225, 0.6)',
               color: isCurrent ? '#FFFFFF' : '#475569',
               fontSize: 11.5,
               fontWeight: isCurrent ? 800 : 600,

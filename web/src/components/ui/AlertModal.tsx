@@ -9,7 +9,10 @@ export interface AlertModalOptions {
   type?: AlertType;
   hint?: string;
   confirmLabel?: string;
+  cancelLabel?: string;
+  danger?: boolean;
   onConfirm?: () => void;
+  onCancel?: () => void;
 }
 
 interface AlertModalProps {
@@ -245,14 +248,37 @@ export const AlertModal: React.FC<AlertModalProps> = ({ isOpen, options, onClose
             gap: 10,
           }}
         >
+          {(options.cancelLabel || options.onCancel) && (
+            <button
+              type="button"
+              onClick={() => {
+                if (options.onCancel) options.onCancel();
+                onClose();
+              }}
+              style={{
+                padding: '9px 18px',
+                backgroundColor: '#FFFFFF',
+                color: '#374151',
+                border: '1px solid #D1D5DB',
+                borderRadius: 10,
+                fontSize: '0.875rem',
+                fontWeight: 600,
+                cursor: 'pointer',
+                transition: 'background-color 0.15s ease',
+              }}
+            >
+              {options.cancelLabel || 'Cancel'}
+            </button>
+          )}
           <button
+            type="button"
             onClick={() => {
               if (options.onConfirm) options.onConfirm();
               onClose();
             }}
             style={{
               padding: '9px 20px',
-              backgroundColor: '#0F5132',
+              backgroundColor: options.danger ? '#DC2626' : '#0F5132',
               color: '#FFFFFF',
               border: 'none',
               borderRadius: 10,
@@ -262,15 +288,17 @@ export const AlertModal: React.FC<AlertModalProps> = ({ isOpen, options, onClose
               display: 'flex',
               alignItems: 'center',
               gap: 6,
-              boxShadow: '0 2px 4px rgba(15, 81, 50, 0.2)',
+              boxShadow: options.danger
+                ? '0 2px 4px rgba(220, 38, 38, 0.25)'
+                : '0 2px 4px rgba(15, 81, 50, 0.2)',
               transition: 'background-color 0.15s ease, transform 0.1s ease',
             }}
             onMouseEnter={(e) => {
-              e.currentTarget.style.backgroundColor = '#0B3D26';
+              e.currentTarget.style.backgroundColor = options.danger ? '#B91C1C' : '#0B3D26';
               e.currentTarget.style.transform = 'translateY(-1px)';
             }}
             onMouseLeave={(e) => {
-              e.currentTarget.style.backgroundColor = '#0F5132';
+              e.currentTarget.style.backgroundColor = options.danger ? '#DC2626' : '#0F5132';
               e.currentTarget.style.transform = 'translateY(0)';
             }}
           >

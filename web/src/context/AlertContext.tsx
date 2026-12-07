@@ -3,6 +3,7 @@ import { AlertModal, type AlertModalOptions } from '../components/ui/AlertModal'
 
 interface AlertContextType {
   showAlert: (options: AlertModalOptions | string) => void;
+  showConfirm: (options: AlertModalOptions) => void;
   closeAlert: () => void;
 }
 
@@ -42,6 +43,15 @@ export const AlertProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setIsOpen(true);
   }, []);
 
+  const showConfirm = useCallback((options: AlertModalOptions) => {
+    setModalOptions({
+      ...options,
+      cancelLabel: options.cancelLabel || 'Cancel',
+      confirmLabel: options.confirmLabel || 'Confirm',
+    });
+    setIsOpen(true);
+  }, []);
+
   const closeAlert = useCallback(() => {
     setIsOpen(false);
   }, []);
@@ -61,7 +71,7 @@ export const AlertProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, [showAlert]);
 
   return (
-    <AlertContext.Provider value={{ showAlert, closeAlert }}>
+    <AlertContext.Provider value={{ showAlert, showConfirm, closeAlert }}>
       {children}
       <AlertModal isOpen={isOpen} options={modalOptions} onClose={closeAlert} />
     </AlertContext.Provider>

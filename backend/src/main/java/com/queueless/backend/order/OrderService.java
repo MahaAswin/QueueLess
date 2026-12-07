@@ -462,7 +462,12 @@ public class OrderService {
         Optional<PickupSlot> slotOpt = pickupSlotRepository.findByOrder(order);
         if (slotOpt.isPresent()) {
             PickupSlot slot = slotOpt.get();
-            if (slot.getStatus() != PickupSlotStatus.ACCEPTED && slot.getStatus() != PickupSlotStatus.CUSTOMER_ACCEPTED) {
+            if (slot.getStatus() == PickupSlotStatus.REQUESTED) {
+                // Shop owner marking the order ready implicitly confirms the customer's requested slot
+                // (including when confirmed at or after the slot start time).
+                slot.setStatus(PickupSlotStatus.ACCEPTED);
+                pickupSlotRepository.save(slot);
+            } else if (slot.getStatus() != PickupSlotStatus.ACCEPTED && slot.getStatus() != PickupSlotStatus.CUSTOMER_ACCEPTED) {
                 throw new IllegalStateException("Cannot mark order READY_FOR_PICKUP without a confirmed pickup slot. Current slot status: " + slot.getStatus());
             }
         }

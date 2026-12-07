@@ -39,24 +39,21 @@ export const OrderCard: React.FC<OrderCardProps> = ({
   onRemove,
 }) => {
   const canCancel = order.status === 'PENDING' || order.status === 'CONFIRMED';
-  const canReorder =
-    order.status === 'COLLECTED' ||
-    order.status === 'COMPLETED' ||
-    order.status === 'CANCELLED' ||
-    order.status === 'REJECTED';
-  const canRemove =
-    order.status === 'COLLECTED' ||
-    order.status === 'COMPLETED' ||
-    order.status === 'CANCELLED' ||
-    order.status === 'REJECTED';
+  const isCompleted = order.status === 'COLLECTED' || order.status === 'COMPLETED';
+  const isCancelled = order.status === 'CANCELLED' || order.status === 'REJECTED';
+  const canReorder = isCompleted || isCancelled;
+  const canRemove = isCompleted || isCancelled;
 
   const totalItemsCount =
     order.items?.reduce((acc, i) => acc + i.quantity, 0) || order.items?.length || 0;
 
-  // Resolve category pastel theme & 3D illustration
+  // Resolve category theme & illustration; apply status-consistent card palette
   const resolvedCategory = shop?.category || (order as any).shopCategory;
   const resolvedShopName = order.shopName || shop?.name || 'Partner Merchant';
   const categoryTheme = getCategoryTheme(resolvedCategory, resolvedShopName);
+  const cardBgColor = isCompleted ? '#F0FDF4' : isCancelled ? '#FEF2F2' : '#FFFBEB';
+  const cardBorderColor = isCompleted ? '#86EFAC' : isCancelled ? '#FECACA' : '#FDE68A';
+  const cardAccentColor = isCompleted ? '#15803D' : isCancelled ? '#DC2626' : '#D97706';
 
   const pickupSlotFormatted = order.pickupSlot
     ? formatSlotWindow(order.pickupSlot)
@@ -65,8 +62,8 @@ export const OrderCard: React.FC<OrderCardProps> = ({
   return (
     <div
       style={{
-        backgroundColor: categoryTheme.bgPastel,
-        border: `1px solid ${categoryTheme.borderPastel}`,
+        backgroundColor: cardBgColor,
+        border: `1px solid ${cardBorderColor}`,
         borderRadius: '22px',
         padding: '22px 24px',
         display: 'flex',
@@ -101,7 +98,7 @@ export const OrderCard: React.FC<OrderCardProps> = ({
                 gap: 5,
                 fontSize: 12,
                 fontWeight: 700,
-                color: categoryTheme.accentColor,
+                color: cardAccentColor,
                 marginBottom: 4,
               }}
             >
@@ -166,7 +163,7 @@ export const OrderCard: React.FC<OrderCardProps> = ({
         <div style={{ marginBottom: 16 }}>
           <OrderStatusPills
             status={order.status}
-            accentColor={categoryTheme.accentColor}
+            accentColor={cardAccentColor}
             prepStageVerb={categoryTheme.prepStageVerb}
           />
         </div>

@@ -92,7 +92,6 @@ export const ShopOrderActions: React.FC<ShopOrderActionsProps> = ({
 
   if (status === 'PREPARING') {
     const isSlotPendingCustomer = slotStatus === 'COUNTER_PROPOSED';
-    const isSlotRequested = slotStatus === 'REQUESTED';
 
     if (isSlotPendingCustomer) {
       return (
@@ -105,25 +104,6 @@ export const ShopOrderActions: React.FC<ShopOrderActionsProps> = ({
           style={{ opacity: 0.75, cursor: 'not-allowed', color: '#B45309', borderColor: '#FCD34D', backgroundColor: '#FEF3C7' }}
         >
           Awaiting Slot Approval
-        </Button>
-      );
-    }
-
-    if (isSlotRequested) {
-      return (
-        <Button
-          size={size}
-          variant="outline"
-          disabled={isLoading}
-          onClick={(e) => {
-            e.stopPropagation();
-            onMarkReady();
-          }}
-          icon={<Clock size={14} color="#D97706" />}
-          title="Customer requested a pickup slot. Please confirm the pickup slot first."
-          style={{ color: '#B45309', borderColor: '#FCD34D', backgroundColor: '#FEF3C7' }}
-        >
-          Confirm Slot First
         </Button>
       );
     }

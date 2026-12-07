@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { useAlert } from '../../context/AlertContext';
 import {
   Bell,
   ArrowLeft,
@@ -17,6 +18,7 @@ import { ErrorState } from '../../components/feedback/ErrorState';
 import { EmptyState } from '../../components/feedback/EmptyState';
 
 export const CustomerNotificationsPage: React.FC = () => {
+  const { showConfirm } = useAlert();
   const {
     notifications,
     rawCount,
@@ -123,9 +125,18 @@ export const CustomerNotificationsPage: React.FC = () => {
             variant="outline"
             size="sm"
             onClick={() => {
-              if (window.confirm('Are you sure you want to clear all notifications? This cannot be undone.')) {
-                clearAllNotifications();
-              }
+              showConfirm({
+                title: 'Clear All Notifications?',
+                message: 'Are you sure you want to clear all notifications? This cannot be undone.',
+                type: 'warning',
+                hint: 'All read and unread alerts will be permanently removed from your notification history.',
+                confirmLabel: 'Clear All',
+                cancelLabel: 'Keep Notifications',
+                danger: true,
+                onConfirm: () => {
+                  clearAllNotifications();
+                },
+              });
             }}
             disabled={rawCount === 0 || clearingAll}
             isLoading={clearingAll}
