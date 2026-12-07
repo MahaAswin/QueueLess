@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { orderService } from '../../../services/orderService';
 import { cartService } from '../../../services/cartService';
 import { shopService } from '../../../services/shopService';
+import { useAlert } from '../../../context/AlertContext';
 import type { Order, OrderStatus } from '../../../types/order.types';
 import type { Shop } from '../../../types/shop.types';
 
@@ -22,6 +23,7 @@ export const isOrderCancelled = (status: OrderStatus): boolean => {
 
 export const useCustomerOrders = () => {
   const navigate = useNavigate();
+  const { showConfirm, showAlert } = useAlert();
   const [orders, setOrders] = useState<Order[]>([]);
   const [shopsMap, setShopsMap] = useState<Record<string, Shop>>({});
   const [loading, setLoading] = useState(true);
@@ -98,20 +100,28 @@ export const useCustomerOrders = () => {
   };
 
   // Cancel order
-  const handleCancelOrder = async (orderId: string) => {
-    if (!window.confirm('Are you sure you want to cancel this order?')) {
-      return;
-    }
-
-    setCancellingId(orderId);
-    try {
-      await orderService.cancelOrder(orderId);
-      await fetchOrders();
-    } catch (err: any) {
-      alert(err?.response?.data?.message || 'Unable to cancel this order.');
-    } finally {
-      setCancellingId(null);
-    }
+  const handleCancelOrder = (orderId: string) => {
+    showConfirm({
+      title: 'Cancel Order?',
+      message: 'Are you sure you want to cancel this order?',
+      type: 'warning',
+      hint: 'Once cancelled, reserved items are released back to the shop. Any eligible brokerage refund follows active platform policy.',
+      confirmLabel: 'Yes, Cancel Order',
+      cancelLabel: 'Keep Order',
+      danger: true,
+      onConfirm: async () => {
+        setCancellingId(orderId);
+        try {
+          await orderService.cancelOrder(orderId);
+          await fetchOrders();
+          setToastMessage('Order cancelled successfully.');
+        } catch (err: any) {
+          showAlert(err?.response?.data?.message || 'Unable to cancel this order.');
+        } finally {
+          setCancellingId(null);
+        }
+      },
+    });
   };
 
   // Reorder flow
