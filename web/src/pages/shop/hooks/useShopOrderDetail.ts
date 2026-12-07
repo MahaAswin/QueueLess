@@ -1,8 +1,10 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { orderService } from '../../../services/orderService';
+import { useAlert } from '../../../context/AlertContext';
 import type { Order } from '../../../types/order.types';
 
 export const useShopOrderDetail = (orderId?: string) => {
+  const { showConfirm, showAlert } = useAlert();
   const [order, setOrder] = useState<Order | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -77,18 +79,28 @@ export const useShopOrderDetail = (orderId?: string) => {
     }
   };
 
-  const handleReject = async () => {
+  const handleReject = () => {
     if (!orderId) return;
-    if (!window.confirm('Are you sure you want to decline this order? Stock will be restored.')) return;
-    setActionLoading(true);
-    try {
-      const updated = await orderService.rejectOrder(orderId);
-      setOrder(updated);
-    } catch (err: any) {
-      alert(err?.response?.data?.message || 'Failed to decline order.');
-    } finally {
-      setActionLoading(false);
-    }
+    showConfirm({
+      title: 'Decline Order?',
+      message: 'Are you sure you want to decline this order? Stock will be restored.',
+      type: 'warning',
+      hint: 'Declining restores reserved product stock and notifies the customer immediately.',
+      confirmLabel: 'Yes, Decline Order',
+      cancelLabel: 'Keep Order',
+      danger: true,
+      onConfirm: async () => {
+        setActionLoading(true);
+        try {
+          const updated = await orderService.rejectOrder(orderId);
+          setOrder(updated);
+        } catch (err: any) {
+          showAlert(err?.response?.data?.message || 'Failed to decline order.');
+        } finally {
+          setActionLoading(false);
+        }
+      },
+    });
   };
 
   const handleStartPreparing = async () => {

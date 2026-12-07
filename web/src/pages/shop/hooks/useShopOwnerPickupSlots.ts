@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { pickupService } from '../../../services/pickupService';
 import { shopService } from '../../../services/shopService';
+import { useAlert } from '../../../context/AlertContext';
 import type {
   PickupSlotResponse,
   PickupSlotFilter,
@@ -10,6 +11,7 @@ import type {
 import type { Shop } from '../../../types/shop.types';
 
 export const useShopOwnerPickupSlots = () => {
+  const { showConfirm, showAlert } = useAlert();
   const [slots, setSlots] = useState<PickupSlotResponse[]>([]);
   const [shops, setShops] = useState<Shop[]>([]);
   const [selectedShop, setSelectedShop] = useState<Shop | null>(null);
@@ -204,23 +206,34 @@ export const useShopOwnerPickupSlots = () => {
     }
   };
 
-  const handleRejectSlot = async (slotId: string): Promise<boolean> => {
-    if (!window.confirm('Are you sure you want to decline this pickup slot request?')) {
-      return false;
-    }
-    setActionLoadingId(slotId);
-    try {
-      const updated = await pickupService.rejectSlot(slotId);
-      setSlots((prev) =>
-        prev.map((s) => (s.id === slotId || s.slotId === slotId ? updated : s))
-      );
-      return true;
-    } catch (err: any) {
-      alert(err?.response?.data?.message || err?.message || 'Failed to reject pickup slot');
-      return false;
-    } finally {
-      setActionLoadingId(null);
-    }
+  const handleRejectSlot = (slotId: string): Promise<boolean> => {
+    return new Promise((resolve) => {
+      showConfirm({
+        title: 'Decline Pickup Slot?',
+        message: 'Are you sure you want to decline this pickup slot request?',
+        type: 'warning',
+        hint: 'The customer will be notified to choose or request another pickup window.',
+        confirmLabel: 'Decline Slot',
+        cancelLabel: 'Keep Slot',
+        danger: true,
+        onCancel: () => resolve(false),
+        onConfirm: async () => {
+          setActionLoadingId(slotId);
+          try {
+            const updated = await pickupService.rejectSlot(slotId);
+            setSlots((prev) =>
+              prev.map((s) => (s.id === slotId || s.slotId === slotId ? updated : s))
+            );
+            resolve(true);
+          } catch (err: any) {
+            showAlert(err?.response?.data?.message || err?.message || 'Failed to reject pickup slot');
+            resolve(false);
+          } finally {
+            setActionLoadingId(null);
+          }
+        },
+      });
+    });
   };
 
   const handleCounterPropose = async (

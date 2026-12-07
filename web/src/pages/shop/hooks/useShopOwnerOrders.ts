@@ -1,11 +1,13 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { orderService } from '../../../services/orderService';
+import { useAlert } from '../../../context/AlertContext';
 import type { Order, OrderStatus } from '../../../types/order.types';
 
 export type PickupTimeFilter = 'ALL' | 'TODAY' | 'UPCOMING' | 'PAST';
 export type OrderSortOption = 'NEWEST' | 'OLDEST' | 'PICKUP_TIME';
 
 export const useShopOwnerOrders = (initialStatus?: OrderStatus) => {
+  const { showConfirm, showAlert } = useAlert();
   const [allFetchedOrders, setAllFetchedOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -56,19 +58,27 @@ export const useShopOwnerOrders = (initialStatus?: OrderStatus) => {
     }
   };
 
-  const handleRejectOrder = async (orderId: string) => {
-    if (!window.confirm('Are you sure you want to decline this order? Stock will be restored.')) {
-      return;
-    }
-    setActionLoadingId(orderId);
-    try {
-      await orderService.rejectOrder(orderId);
-      await fetchOrders();
-    } catch (err: any) {
-      alert(err?.response?.data?.message || 'Failed to reject order.');
-    } finally {
-      setActionLoadingId(null);
-    }
+  const handleRejectOrder = (orderId: string) => {
+    showConfirm({
+      title: 'Decline Order?',
+      message: 'Are you sure you want to decline this order? Stock will be restored.',
+      type: 'warning',
+      hint: 'Declining restores reserved product stock and notifies the customer immediately.',
+      confirmLabel: 'Yes, Decline Order',
+      cancelLabel: 'Keep Order',
+      danger: true,
+      onConfirm: async () => {
+        setActionLoadingId(orderId);
+        try {
+          await orderService.rejectOrder(orderId);
+          await fetchOrders();
+        } catch (err: any) {
+          showAlert(err?.response?.data?.message || 'Failed to reject order.');
+        } finally {
+          setActionLoadingId(null);
+        }
+      },
+    });
   };
 
   const handleStartPreparing = async (orderId: string) => {

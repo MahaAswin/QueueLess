@@ -3,12 +3,14 @@ import { useNavigate } from 'react-router-dom';
 import { orderService } from '../../../services/orderService';
 import { pickupService } from '../../../services/pickupService';
 import { cartService } from '../../../services/cartService';
+import { useAlert } from '../../../context/AlertContext';
 import type { Order } from '../../../types/order.types';
 import type { PickupQrResponse } from '../../../types/slot.types';
 import { isOrderActive } from './useCustomerOrders';
 
 export const useOrderDetail = (orderId?: string) => {
   const navigate = useNavigate();
+  const { showConfirm, showAlert } = useAlert();
   const [order, setOrder] = useState<Order | null>(null);
   const [qrData, setQrData] = useState<PickupQrResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -105,36 +107,56 @@ export const useOrderDetail = (orderId?: string) => {
   };
 
   // Handle counter proposal rejection
-  const handleRejectProposal = async () => {
+  const handleRejectProposal = () => {
     const slotId = order?.pickupSlot?.slotId || order?.pickupSlot?.id;
     if (!slotId) return;
-    if (!window.confirm('Are you sure you want to decline the proposed pickup time?')) return;
 
-    setProposalLoading(true);
-    try {
-      await pickupService.customerRejectSlot(slotId);
-      await fetchOrder(false);
-    } catch (err: any) {
-      alert(err?.response?.data?.message || 'Failed to decline the proposed pickup slot.');
-    } finally {
-      setProposalLoading(false);
-    }
+    showConfirm({
+      title: 'Decline Proposed Time?',
+      message: 'Are you sure you want to decline the proposed pickup time?',
+      type: 'warning',
+      hint: 'You can request a different pickup slot after declining this proposal.',
+      confirmLabel: 'Decline Time',
+      cancelLabel: 'Keep Proposal',
+      danger: true,
+      onConfirm: async () => {
+        setProposalLoading(true);
+        try {
+          await pickupService.customerRejectSlot(slotId);
+          await fetchOrder(false);
+        } catch (err: any) {
+          showAlert(err?.response?.data?.message || 'Failed to decline the proposed pickup slot.');
+        } finally {
+          setProposalLoading(false);
+        }
+      },
+    });
   };
 
   // Cancel order
-  const handleCancelOrder = async () => {
+  const handleCancelOrder = () => {
     if (!orderId) return;
-    if (!window.confirm('Are you sure you want to cancel this order?')) return;
 
-    setCancelling(true);
-    try {
-      await orderService.cancelOrder(orderId);
-      await fetchOrder(false);
-    } catch (err: any) {
-      alert(err?.response?.data?.message || 'Unable to cancel this order.');
-    } finally {
-      setCancelling(false);
-    }
+    showConfirm({
+      title: 'Cancel Order?',
+      message: 'Are you sure you want to cancel this order?',
+      type: 'warning',
+      hint: 'Once cancelled, reserved items are released back to the shop. Any eligible brokerage refund follows active platform policy.',
+      confirmLabel: 'Yes, Cancel Order',
+      cancelLabel: 'Keep Order',
+      danger: true,
+      onConfirm: async () => {
+        setCancelling(true);
+        try {
+          await orderService.cancelOrder(orderId);
+          await fetchOrder(false);
+        } catch (err: any) {
+          showAlert(err?.response?.data?.message || 'Unable to cancel this order.');
+        } finally {
+          setCancelling(false);
+        }
+      },
+    });
   };
 
   // Reorder
