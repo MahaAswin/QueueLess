@@ -216,9 +216,26 @@ export const ShopOrdersPage: React.FC = () => {
                     </td>
 
                     <td>
-                      <span style={{ fontSize: 12.5, color: 'var(--color-text-muted)' }}>
-                        {slotText}
-                      </span>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'flex-start' }}>
+                        <span style={{ fontSize: 12.5, color: 'var(--color-text-muted)' }}>
+                          {slotText}
+                        </span>
+                        {order.pickupSlot?.status && (
+                          <Badge
+                            variant={
+                              order.pickupSlot.status === 'ACCEPTED' || order.pickupSlot.status === 'CUSTOMER_ACCEPTED'
+                                ? 'success'
+                                : order.pickupSlot.status === 'COUNTER_PROPOSED'
+                                  ? 'info'
+                                  : order.pickupSlot.status === 'REJECTED'
+                                    ? 'danger'
+                                    : 'warning'
+                            }
+                          >
+                            Slot: {order.pickupSlot.status.replace('_', ' ')}
+                          </Badge>
+                        )}
+                      </div>
                     </td>
 
                     <td>
@@ -235,6 +252,7 @@ export const ShopOrdersPage: React.FC = () => {
                         <ShopOrderActions
                           orderId={order.id}
                           status={order.status}
+                          slotStatus={order.pickupSlot?.status}
                           isLoading={isProcessing}
                           onConfirm={() => handleConfirmOrder(order.id)}
                           onReject={() => handleRejectOrder(order.id)}

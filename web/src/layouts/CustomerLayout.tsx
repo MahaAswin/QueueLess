@@ -16,6 +16,7 @@ import { QueueLessLogo } from '../components/ui/QueueLessLogo';
 import { useAuth } from '../context/AuthContext';
 import { notificationService } from '../services/notificationService';
 import { cartService } from '../services/cartService';
+import { NotificationToastPoller } from '../components/feedback/NotificationToastPoller';
 
 interface CustomerNavItem {
   label: string;
@@ -553,6 +554,7 @@ export const CustomerLayout: React.FC = () => {
         <main className="app-content">
           <Outlet />
         </main>
+        <NotificationToastPoller role="CUSTOMER" />
       </div>
 
       {/* Mobile Bottom Navigation Bar (Handheld phones & Android App) */}

@@ -106,13 +106,42 @@ public class PickupSlotService {
         slot.setStatus(PickupSlotStatus.ACCEPTED);
         PickupSlot savedSlot = pickupSlotRepository.save(slot);
 
+        Order order = slot.getOrder();
+        if (order.getStatus() == OrderStatus.PENDING) {
+            order.setStatus(OrderStatus.AWAITING_BROKERAGE);
+            orderRepository.save(order);
+
+            notificationService.createNotification(
+                    order.getCustomer(),
+                    NotificationType.BROKERAGE_PAYMENT_REQUIRED,
+                    "Order Accepted - Brokerage Payment Required",
+                    String.format("Shop '%s' accepted your order #%s. Please pay customer brokerage of ₹%s to proceed.",
+                            order.getShop().getShopName(),
+                            order.getId().toString().substring(0, 8),
+                            order.getCustomerBrokerageAmount()),
+                    order.getId(),
+                    order.getShop().getId()
+            );
+
+            notificationService.createNotification(
+                    owner,
+                    NotificationType.BROKERAGE_PAYMENT_REQUIRED,
+                    "Order Accepted - Shop Brokerage Required",
+                    String.format("You accepted order #%s. Please pay shop brokerage of ₹%s to unlock customer details and proceed to fulfillment.",
+                            order.getId().toString().substring(0, 8),
+                            order.getShopBrokerageAmount()),
+                    order.getId(),
+                    order.getShop().getId()
+            );
+        }
+
         notificationService.createNotification(
-                slot.getOrder().getCustomer(),
+                order.getCustomer(),
                 NotificationType.PICKUP_SLOT_ACCEPTED,
                 "Pickup Slot Accepted",
                 "Shop accepted your requested pickup slot.",
-                slot.getOrder().getId(),
-                slot.getOrder().getShop().getId()
+                order.getId(),
+                order.getShop().getId()
         );
 
         return PickupSlotResponse.fromEntity(savedSlot);

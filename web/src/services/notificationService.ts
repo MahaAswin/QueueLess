@@ -6,9 +6,10 @@ import type {
 } from '../types/notification.types';
 
 export const notificationService = {
-  async getUserNotifications(page = 0, size = 20): Promise<NotificationPageResponse> {
+  async getUserNotifications(page = 0, size = 20, silent = false): Promise<NotificationPageResponse> {
     const response = await apiClient.get<NotificationPageResponse>('/api/notifications', {
       params: { page, size },
+      headers: silent ? { 'X-Silent-Loading': 'true' } : undefined,
     });
     return response.data;
   },

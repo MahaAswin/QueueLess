@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { ShopOwnerSidebar } from './components/ShopOwnerSidebar';
 import { ShopOwnerHeader } from './components/ShopOwnerHeader';
+import { NotificationToastPoller } from '../components/feedback/NotificationToastPoller';
 
 export const ShopOwnerLayout: React.FC = () => {
   const [isExpanded, setIsExpanded] = useState(false);
@@ -101,6 +102,7 @@ export const ShopOwnerLayout: React.FC = () => {
         <main className="app-content">
           <Outlet />
         </main>
+        <NotificationToastPoller role="SHOP_OWNER" />
       </div>
     </div>
   );

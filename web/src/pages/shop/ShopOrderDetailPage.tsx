@@ -84,8 +84,10 @@ export const ShopOrderDetailPage: React.FC = () => {
         setShopBrokerageMessage('Shop brokerage payment is pending. Please complete the Cashfree payment.');
       }
       await refetch();
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to process shop brokerage payment';
+    } catch (err: any) {
+      const msg =
+        err?.response?.data?.message ||
+        (err instanceof Error ? err.message : 'Failed to process shop brokerage payment');
       setShopBrokerageMessage(msg);
     } finally {
       setPayingShopBrokerage(false);

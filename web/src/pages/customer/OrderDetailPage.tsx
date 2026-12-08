@@ -104,8 +104,10 @@ export const OrderDetailPage: React.FC = () => {
         setBrokerageMessage('Brokerage payment is pending. Please complete the Cashfree payment.');
       }
       await refetch();
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Brokerage payment initiation failed';
+    } catch (err: any) {
+      const msg =
+        err?.response?.data?.message ||
+        (err instanceof Error ? err.message : 'Brokerage payment initiation failed');
       setBrokerageMessage(msg);
     } finally {
       setPayingBrokerage(false);

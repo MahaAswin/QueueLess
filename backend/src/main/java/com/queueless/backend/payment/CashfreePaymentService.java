@@ -89,8 +89,8 @@ public class CashfreePaymentService {
             throw new AccessDeniedException("You are not authorized to pay brokerage for this order.");
         }
 
-        // Safeguard minimum payment amount and scale to 2 decimal places
-        if (fee == null || fee.compareTo(BigDecimal.ZERO) <= 0) {
+        // Safeguard Cashfree minimum payment amount (₹1.00) and scale to 2 decimal places
+        if (fee == null || fee.compareTo(BigDecimal.ONE) < 0) {
             fee = new BigDecimal("1.00");
         }
         fee = fee.setScale(2, RoundingMode.HALF_UP);
@@ -144,7 +144,7 @@ public class CashfreePaymentService {
         }
         String returnUrl = frontendUrl + (accountType == Role.CUSTOMER
                 ? "/customer/orders/" + order.getId() + "?cf_order_id={order_id}"
-                : "/shop/orders/" + order.getId() + "?cf_order_id={order_id}");
+                : "/shop-owner/orders/" + order.getId() + "?cf_order_id={order_id}");
 
         CashfreeCreateOrderRequest cfReq = CashfreeCreateOrderRequest.builder()
                 .orderId(cfOrderId)
