@@ -6,7 +6,7 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.UUID;
 
 @Getter
@@ -17,7 +17,7 @@ public class CustomerPickupOtpResponse {
 
     private UUID orderId;
     private String otp;
-    private LocalDateTime expiresAt;
+    private Instant expiresAt;
     private OrderStatus status;
     private String shopName;
 }

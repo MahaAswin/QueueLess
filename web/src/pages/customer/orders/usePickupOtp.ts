@@ -52,7 +52,11 @@ export const usePickupOtp = (orderId?: string, isEligible = false) => {
     }
 
     const updateCountdown = () => {
-      const expiry = new Date(otpData.expiresAt).getTime();
+      const rawExpiry = otpData.expiresAt;
+      const normalizedExpiry = /([zZ]|[+-]\d{2}:?\d{2})$/.test(rawExpiry)
+        ? rawExpiry
+        : `${rawExpiry}Z`;
+      const expiry = new Date(normalizedExpiry).getTime();
       const now = new Date().getTime();
       const diff = expiry - now;
 

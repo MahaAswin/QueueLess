@@ -32,7 +32,9 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
+import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.Base64;
 import java.util.HexFormat;
 import java.util.List;
@@ -99,7 +101,7 @@ public class PickupOtpService {
                 return CustomerPickupOtpResponse.builder()
                         .orderId(order.getId())
                         .otp(plainOtp)
-                        .expiresAt(existing.getExpiresAt())
+                        .expiresAt(existing.getExpiresAt().atZone(ZoneId.systemDefault()).toInstant())
                         .status(order.getStatus())
                         .shopName(order.getShop().getShopName())
                         .build();
@@ -131,7 +133,7 @@ public class PickupOtpService {
                     .otpHash(otpHash)
                     .salt(salt)
                     .encryptedOtp(encryptedOtp)
-                    .expiresAt(expiresAt)
+                    .expiresAt(expiresAt.atZone(ZoneId.systemDefault()).toInstant())
                     .verified(false)
                     .consumed(false)
                     .failedAttempts(0)
@@ -143,7 +145,7 @@ public class PickupOtpService {
         return CustomerPickupOtpResponse.builder()
                 .orderId(order.getId())
                 .otp(rawOtp)
-                .expiresAt(expiresAt)
+                .expiresAt(expiresAt.atZone(ZoneId.systemDefault()).toInstant())
                 .status(order.getStatus())
                 .shopName(order.getShop().getShopName())
                 .build();
