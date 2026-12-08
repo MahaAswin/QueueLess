@@ -29,6 +29,7 @@ const CustomerOrdersPage = lazyNamed(() => import('../pages/customer/CustomerOrd
 const OrderDetailPage = lazyNamed(() => import('../pages/customer/OrderDetailPage'), 'OrderDetailPage');
 const CustomerProfilePage = lazyNamed(() => import('../pages/customer/CustomerProfilePage'), 'CustomerProfilePage');
 const CustomerNotificationsPage = lazyNamed(() => import('../pages/customer/CustomerNotificationsPage'), 'CustomerNotificationsPage');
+const CustomerComplaintsPage = lazyNamed(() => import('../pages/customer/CustomerComplaintsPage'), 'CustomerComplaintsPage');
 
 // Shop Owner Pages
 const ShopDashboard = lazyNamed(() => import('../pages/shop/ShopDashboard'), 'ShopDashboard');
@@ -128,6 +129,7 @@ export const AppRoutes: React.FC = () => {
           <Route path="orders/:id" element={<OrderDetailPage />} />
           <Route path="profile" element={<CustomerProfilePage />} />
           <Route path="profile/notifications" element={<CustomerNotificationsPage />} />
+          <Route path="profile/complaints" element={<CustomerComplaintsPage />} />
         </Route>
       </Route>
 

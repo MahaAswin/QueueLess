@@ -11,6 +11,7 @@ import {
   ArrowRight,
   Receipt,
   Store,
+  MessageSquareWarning,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { notificationService } from '../../services/notificationService';
@@ -327,6 +328,42 @@ export const CustomerProfilePage: React.FC = () => {
                 </div>
               </div>
             )}
+          </div>
+
+          {/* Complaints & Support Card */}
+          <div className="card" style={{ padding: 24, borderRadius: 'var(--radius-lg)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10, gap: 8 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <MessageSquareWarning size={18} color="#DC2626" />
+                <h3 style={{ fontSize: 17, fontWeight: 700, margin: 0 }}>Complaints & Support</h3>
+              </div>
+
+              <Link
+                to="/customer/profile/complaints"
+                style={{
+                  fontSize: 13,
+                  fontWeight: 700,
+                  color: 'var(--color-primary-deep)',
+                  textDecoration: 'none',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 4,
+                }}
+              >
+                <span>Open</span>
+                <ArrowRight size={14} />
+              </Link>
+            </div>
+
+            <p style={{ fontSize: 13, color: 'var(--color-text-muted)', lineHeight: 1.55, margin: '0 0 14px 0' }}>
+              Facing a delay, wrong item, or pickup issue? Raise a complaint on an order and track admin resolution updates.
+            </p>
+
+            <Link to="/customer/profile/complaints" style={{ textDecoration: 'none' }}>
+              <Button variant="outline" size="sm" icon={<MessageSquareWarning size={15} />}>
+                File or View Complaints
+              </Button>
+            </Link>
           </div>
 
           {/* Express Pickup Zero-Wait Summary Card */}
