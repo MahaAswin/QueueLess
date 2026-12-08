@@ -164,7 +164,7 @@ export const ShopCard: React.FC<ShopCardProps> = ({ shop, isSelected = false, on
             }}
           >
             <span style={{ width: 7, height: 7, borderRadius: '50%', backgroundColor: 'var(--color-error)' }} />
-            <span>Unavailable</span>
+            <span>Suspended</span>
           </div>
         );
       default:
@@ -312,19 +312,42 @@ export const ShopCard: React.FC<ShopCardProps> = ({ shop, isSelected = false, on
       <div style={{ padding: '16px 20px', display: 'flex', flexDirection: 'column', flex: 1, justifyContent: 'space-between' }}>
         <div>
           {/* Shop Name */}
-          <h3
-            id={`shop-name-${shop.id}`}
-            style={{
-              fontSize: 18,
-              fontWeight: 800,
-              color: 'var(--color-text-main)',
-              marginBottom: 6,
-              lineHeight: 1.3,
-              fontFamily: 'var(--font-heading)',
-            }}
-          >
-            {shopName}
-          </h3>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', marginBottom: 6 }}>
+            <h3
+              id={`shop-name-${shop.id}`}
+              style={{
+                fontSize: 18,
+                fontWeight: 800,
+                color: 'var(--color-text-main)',
+                margin: 0,
+                lineHeight: 1.3,
+                fontFamily: 'var(--font-heading)',
+              }}
+            >
+              {shopName}
+            </h3>
+
+            {(shop.status === 'SUSPENDED' || (shop.suspensionCount ?? 0) > 0) && (
+              <span
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 4,
+                  fontSize: 11,
+                  fontWeight: 700,
+                  padding: '3px 8px',
+                  borderRadius: 'var(--radius-full)',
+                  backgroundColor: '#FEF2F2',
+                  color: '#B91C1C',
+                  border: '1px solid #FECACA',
+                }}
+              >
+                {shop.status === 'SUSPENDED'
+                  ? 'Suspended'
+                  : `${shop.suspensionCount} Prior Suspension${shop.suspensionCount === 1 ? '' : 's'}`}
+              </span>
+            )}
+          </div>
 
           {/* Shop Description */}
           <p

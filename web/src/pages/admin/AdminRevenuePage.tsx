@@ -27,13 +27,16 @@ export const AdminRevenuePage: React.FC = () => {
     setLoading(true);
     try {
       await revenueApi.syncLedger().catch(() => {});
+      const isoStart = startDate ? new Date(`${startDate}T00:00:00`).toISOString() : undefined;
+      const isoEnd = endDate ? new Date(`${endDate}T23:59:59.999`).toISOString() : undefined;
+
       const [sumData, analData, txnsData] = await Promise.all([
-        revenueApi.getSummary(startDate || undefined, endDate || undefined),
-        revenueApi.getAnalytics(startDate || undefined, endDate || undefined),
+        revenueApi.getSummary(isoStart, isoEnd),
+        revenueApi.getAnalytics(isoStart, isoEnd),
         revenueApi.getTransactions({
           type: typeFilter === 'ALL' ? undefined : typeFilter,
-          startDate: startDate || undefined,
-          endDate: endDate || undefined,
+          startDate: isoStart,
+          endDate: isoEnd,
           size: 50,
         }),
       ]);

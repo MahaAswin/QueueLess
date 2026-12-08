@@ -115,13 +115,16 @@ public class RevenueService {
 
     @Transactional(readOnly = true)
     public RevenueSummaryResponse getRevenueSummary(Instant start, Instant end) {
-        BigDecimal custBrokerage = Optional.ofNullable(financialTransactionRepository.sumCustomerBrokerageBetween(start, end))
+        Instant effectiveStart = start != null ? start : Instant.EPOCH;
+        Instant effectiveEnd = end != null ? end : Instant.now().plus(1, java.time.temporal.ChronoUnit.DAYS);
+
+        BigDecimal custBrokerage = Optional.ofNullable(financialTransactionRepository.sumCustomerBrokerageBetween(effectiveStart, effectiveEnd))
                 .orElse(BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP);
-        BigDecimal shopBrokerage = Optional.ofNullable(financialTransactionRepository.sumShopBrokerageBetween(start, end))
+        BigDecimal shopBrokerage = Optional.ofNullable(financialTransactionRepository.sumShopBrokerageBetween(effectiveStart, effectiveEnd))
                 .orElse(BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP);
-        BigDecimal recoveryCollections = Optional.ofNullable(financialTransactionRepository.sumRecoveryCollectionsBetween(start, end))
+        BigDecimal recoveryCollections = Optional.ofNullable(financialTransactionRepository.sumRecoveryCollectionsBetween(effectiveStart, effectiveEnd))
                 .orElse(BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP);
-        BigDecimal refunds = Optional.ofNullable(financialTransactionRepository.sumRefundsBetween(start, end))
+        BigDecimal refunds = Optional.ofNullable(financialTransactionRepository.sumRefundsBetween(effectiveStart, effectiveEnd))
                 .orElse(BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP);
 
         BigDecimal totalBrokerage = custBrokerage.add(shopBrokerage).setScale(2, RoundingMode.HALF_UP);
@@ -224,8 +227,11 @@ public class RevenueService {
             Instant end,
             Pageable pageable) {
 
+        Instant effectiveStart = start != null ? start : Instant.EPOCH;
+        Instant effectiveEnd = end != null ? end : Instant.now().plus(1, java.time.temporal.ChronoUnit.DAYS);
+
         Page<FinancialTransaction> page = financialTransactionRepository.findFiltered(
-                type, status, customerId, shopId, start, end, pageable);
+                type, status, customerId, shopId, effectiveStart, effectiveEnd, pageable);
 
         Set<UUID> userIds = page.getContent().stream()
                 .map(FinancialTransaction::getCustomerId)

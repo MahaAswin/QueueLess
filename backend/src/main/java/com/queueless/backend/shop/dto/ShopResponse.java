@@ -47,6 +47,8 @@ public class ShopResponse {
     private LocalTime closingTime;
 
     private ShopStatus status;
+    private int validComplaintCount;
+    private int suspensionCount;
     private Instant createdAt;
     private Instant updatedAt;
 
@@ -73,6 +75,8 @@ public class ShopResponse {
                 .openingTime(shop.getOpeningTime())
                 .closingTime(shop.getClosingTime())
                 .status(shop.getStatus())
+                .validComplaintCount(shop.getValidComplaintCount())
+                .suspensionCount(shop.getSuspensionCount())
                 .createdAt(shop.getCreatedAt())
                 .updatedAt(shop.getUpdatedAt())
                 .build();
@@ -95,6 +99,8 @@ public class ShopResponse {
                 .openingTime(shop.getOpeningTime())
                 .closingTime(shop.getClosingTime())
                 .status(shop.getStatus())
+                .validComplaintCount(shop.getValidComplaintCount())
+                .suspensionCount(shop.getSuspensionCount())
                 .createdAt(shop.getCreatedAt())
                 .updatedAt(shop.getUpdatedAt())
                 .build();

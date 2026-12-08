@@ -39,6 +39,8 @@ public class NearbyShopResponse {
     private LocalTime closingTime;
 
     private ShopStatus status;
+    private int validComplaintCount;
+    private int suspensionCount;
     private Instant createdAt;
     private Instant updatedAt;
 
@@ -67,6 +69,8 @@ public class NearbyShopResponse {
                 .openingTime(shop.getOpeningTime())
                 .closingTime(shop.getClosingTime())
                 .status(shop.getStatus())
+                .validComplaintCount(shop.getValidComplaintCount())
+                .suspensionCount(shop.getSuspensionCount())
                 .createdAt(shop.getCreatedAt())
                 .updatedAt(shop.getUpdatedAt())
                 .distanceMeters(Math.round(distanceMeters * 10.0) / 10.0)

@@ -66,6 +66,8 @@ export interface Shop {
   phone: string;
   email?: string;
   status: ShopStatus;
+  validComplaintCount?: number;
+  suspensionCount?: number;
   openingTime?: string;
   closingTime?: string;
   latitude?: number;
