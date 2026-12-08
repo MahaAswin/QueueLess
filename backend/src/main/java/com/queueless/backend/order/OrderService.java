@@ -35,7 +35,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -154,9 +156,7 @@ public class OrderService {
         PageRequest pageRequest = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
         Page<Order> orderPage = orderRepository.findByCustomerAndHiddenForCustomerFalse(customer, pageRequest);
 
-        List<OrderResponse> content = orderPage.getContent().stream()
-                .map(o -> toOrderResponse(o, Role.CUSTOMER))
-                .collect(Collectors.toList());
+        List<OrderResponse> content = toOrderResponses(orderPage.getContent(), Role.CUSTOMER);
 
         return OrderPageResponse.builder()
                 .content(content)
@@ -171,9 +171,10 @@ public class OrderService {
     @Transactional(readOnly = true)
     public List<OrderResponse> getCustomerOrders(String currentUserEmail) {
         User customer = getCustomerUser(currentUserEmail);
-        return orderRepository.findByCustomerAndHiddenForCustomerFalseOrderByCreatedAtDesc(customer).stream()
-                .map(o -> toOrderResponse(o, Role.CUSTOMER))
-                .collect(Collectors.toList());
+        return toOrderResponses(
+                orderRepository.findByCustomerAndHiddenForCustomerFalseOrderByCreatedAtDesc(customer),
+                Role.CUSTOMER
+        );
     }
 
     @Transactional(readOnly = true)
@@ -299,9 +300,7 @@ public class OrderService {
             orderPage = orderRepository.findByShopIn(shops, pageRequest);
         }
 
-        List<OrderResponse> content = orderPage.getContent().stream()
-                .map(o -> toOrderResponse(o, Role.SHOP_OWNER))
-                .collect(Collectors.toList());
+        List<OrderResponse> content = toOrderResponses(orderPage.getContent(), Role.SHOP_OWNER);
 
         return OrderPageResponse.builder()
                 .content(content)
@@ -316,12 +315,11 @@ public class OrderService {
     @Transactional(readOnly = true)
     public List<OrderResponse> getShopOrders(String currentUserEmail) {
         User owner = getShopOwnerUser(currentUserEmail);
-
-        return orderRepository.findAll().stream()
-                .filter(order -> order.getShop().getOwner().getId().equals(owner.getId()))
-                .sorted((a, b) -> b.getCreatedAt().compareTo(a.getCreatedAt()))
-                .map(o -> toOrderResponse(o, Role.SHOP_OWNER))
-                .collect(Collectors.toList());
+        List<Shop> shops = shopRepository.findByOwner(owner);
+        if (shops.isEmpty()) {
+            return Collections.emptyList();
+        }
+        return toOrderResponses(orderRepository.findByShopInOrderByCreatedAtDesc(shops), Role.SHOP_OWNER);
     }
 
     @Transactional(readOnly = true)
@@ -523,6 +521,22 @@ public class OrderService {
         );
 
         return toOrderResponse(updatedOrder, Role.SHOP_OWNER);
+    }
+
+    private List<OrderResponse> toOrderResponses(List<Order> orders, Role viewerRole) {
+        if (orders == null || orders.isEmpty()) {
+            return Collections.emptyList();
+        }
+        List<UUID> orderIds = orders.stream().map(Order::getId).collect(Collectors.toList());
+        Map<UUID, PickupSlotResponse> slotsByOrderId = pickupSlotRepository.findByOrderIdIn(orderIds).stream()
+                .collect(Collectors.toMap(
+                        slot -> slot.getOrder().getId(),
+                        PickupSlotResponse::fromEntity,
+                        (first, second) -> first
+                ));
+        return orders.stream()
+                .map(order -> OrderResponse.fromEntity(order, slotsByOrderId.get(order.getId()), viewerRole))
+                .collect(Collectors.toList());
     }
 
     private OrderResponse toOrderResponse(Order order, Role viewerRole) {

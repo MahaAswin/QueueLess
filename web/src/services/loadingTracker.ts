@@ -67,14 +67,14 @@ class LoadingTracker {
       this.progress = 18;
       this.elapsedSeconds = 0;
 
-      // Progress trickler
+      // Progress trickler (600ms interval to avoid excessive React re-renders)
       this.progressInterval = setInterval(() => {
         if (this.progress < 90) {
-          const diff = (90 - this.progress) * 0.12;
-          this.progress = Math.min(90, this.progress + Math.max(1, diff));
+          const diff = (90 - this.progress) * 0.18;
+          this.progress = Math.min(90, this.progress + Math.max(2, diff));
           this.notify();
         }
-      }, 250);
+      }, 600);
 
       // Elapsed seconds counter
       this.elapsedInterval = setInterval(() => {

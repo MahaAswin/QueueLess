@@ -135,7 +135,7 @@ export const CustomerLayout: React.FC = () => {
       window.removeEventListener('queueless:notifications-updated', handleUpdate);
       window.removeEventListener('queueless:cart-updated', handleCartUpdate);
     };
-  }, [location.pathname]);
+  }, []);
 
   const handleLogout = async () => {
     await logout();

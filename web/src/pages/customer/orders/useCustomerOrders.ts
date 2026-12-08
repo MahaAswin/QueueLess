@@ -130,11 +130,11 @@ export const useCustomerOrders = () => {
 
     setReorderingId(order.id);
     try {
-      for (const item of order.items) {
-        if (item.productId) {
-          await cartService.addToCart(item.productId, item.quantity);
-        }
-      }
+      await Promise.all(
+        order.items
+          .filter((item) => Boolean(item.productId))
+          .map((item) => cartService.addToCart(item.productId, item.quantity))
+      );
       navigate('/customer/cart');
     } catch (err: any) {
       alert(err?.response?.data?.message || 'Failed to add items to cart for reorder.');

@@ -11,10 +11,32 @@ const normalizeShop = (raw: any): Shop => {
   };
 };
 
+const ACTIVE_SHOPS_CACHE_TTL_MS = 60_000;
+let activeShopsCache: { data: Shop[]; expiresAt: number } | null = null;
+let activeShopsInFlight: Promise<Shop[]> | null = null;
+
 export const shopService = {
-  async getActiveShops(): Promise<Shop[]> {
-    const response = await apiClient.get<Shop[]>('/api/shops');
-    return Array.isArray(response.data) ? response.data.map(normalizeShop) : [];
+  async getActiveShops(forceRefresh = false): Promise<Shop[]> {
+    const now = Date.now();
+    if (!forceRefresh && activeShopsCache && activeShopsCache.expiresAt > now) {
+      return activeShopsCache.data;
+    }
+    if (!forceRefresh && activeShopsInFlight) {
+      return activeShopsInFlight;
+    }
+
+    activeShopsInFlight = apiClient
+      .get<Shop[]>('/api/shops')
+      .then((response) => {
+        const shops = Array.isArray(response.data) ? response.data.map(normalizeShop) : [];
+        activeShopsCache = { data: shops, expiresAt: Date.now() + ACTIVE_SHOPS_CACHE_TTL_MS };
+        return shops;
+      })
+      .finally(() => {
+        activeShopsInFlight = null;
+      });
+
+    return activeShopsInFlight;
   },
 
   async getShopById(id: string): Promise<Shop> {
@@ -46,6 +68,7 @@ export const shopService = {
       shopName: payload.shopName || payload.name,
     };
     const response = await apiClient.post<Shop>('/api/shops', body);
+    activeShopsCache = null;
     return normalizeShop(response.data);
   },
 
@@ -55,6 +78,7 @@ export const shopService = {
       shopName: payload.shopName || payload.name,
     };
     const response = await apiClient.put<Shop>(`/api/shops/${id}`, body);
+    activeShopsCache = null;
     return normalizeShop(response.data);
   },
 

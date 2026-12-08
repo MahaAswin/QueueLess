@@ -77,4 +77,26 @@ public class ShopResponse {
                 .updatedAt(shop.getUpdatedAt())
                 .build();
     }
+
+    public static ShopResponse fromPublicEntity(Shop shop) {
+        return ShopResponse.builder()
+                .id(shop.getId())
+                .owner(UserResponse.fromEntity(shop.getOwner()))
+                .shopName(shop.getShopName())
+                .description(shop.getDescription())
+                .imageUrl(shop.getImageUrl())
+                .category(shop.getCategory())
+                .phone(shop.getPhone())
+                .address(shop.getAddress())
+                .city(shop.getCity())
+                .latitude(shop.getLatitude())
+                .longitude(shop.getLongitude())
+                .ownerName(shop.getOwnerName() != null ? shop.getOwnerName() : (shop.getOwner() != null ? shop.getOwner().getFullName() : null))
+                .openingTime(shop.getOpeningTime())
+                .closingTime(shop.getClosingTime())
+                .status(shop.getStatus())
+                .createdAt(shop.getCreatedAt())
+                .updatedAt(shop.getUpdatedAt())
+                .build();
+    }
 }

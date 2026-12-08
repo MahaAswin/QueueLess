@@ -1,5 +1,6 @@
 package com.queueless.backend.auth;
 
+import com.queueless.backend.user.AccountStatus;
 import com.queueless.backend.user.User;
 import com.queueless.backend.user.UserRepository;
 import jakarta.servlet.FilterChain;
@@ -9,6 +10,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.lang.NonNull;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
@@ -16,6 +18,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.util.Collections;
 
 @Component
 @RequiredArgsConstructor
@@ -65,26 +68,32 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         try {
             userEmail = jwtService.extractUsername(jwt);
             if (userEmail != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-                UserDetails userDetails = this.userDetailsService.loadUserByUsername(userEmail);
-                if (jwtService.isTokenValid(jwt, userDetails)) {
-                    // Enforce 30-day email verification validity check for active sessions
-                    User user = userRepository.findByEmailIgnoreCase(userEmail.trim()).orElse(null);
-                    if (user != null && !user.isEmailVerificationValid()) {
-                        SecurityContextHolder.clearContext();
-                        response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-                        response.setContentType("application/json");
-                        response.setCharacterEncoding("UTF-8");
-                        response.getWriter().write("{\"status\":\"EMAIL_VERIFICATION_REQUIRED\",\"message\":\"Your 30-day email verification has expired. Please sign in again to verify your email.\"}");
-                        return;
-                    }
-
-                    UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
-                            userDetails,
-                            null,
-                            userDetails.getAuthorities()
+                User user = userRepository.findByEmailIgnoreCase(userEmail.trim()).orElse(null);
+                if (user != null && user.getAccountStatus() != AccountStatus.SUSPENDED) {
+                    UserDetails userDetails = new org.springframework.security.core.userdetails.User(
+                            user.getEmail(),
+                            user.getPassword(),
+                            Collections.singletonList(new SimpleGrantedAuthority("ROLE_" + user.getRole().name()))
                     );
-                    authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-                    SecurityContextHolder.getContext().setAuthentication(authToken);
+                    if (jwtService.isTokenValid(jwt, userDetails)) {
+                        // Enforce 30-day email verification validity check for active sessions
+                        if (!user.isEmailVerificationValid()) {
+                            SecurityContextHolder.clearContext();
+                            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                            response.setContentType("application/json");
+                            response.setCharacterEncoding("UTF-8");
+                            response.getWriter().write("{\"status\":\"EMAIL_VERIFICATION_REQUIRED\",\"message\":\"Your 30-day email verification has expired. Please sign in again to verify your email.\"}");
+                            return;
+                        }
+
+                        UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
+                                userDetails,
+                                null,
+                                userDetails.getAuthorities()
+                        );
+                        authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                        SecurityContextHolder.getContext().setAuthentication(authToken);
+                    }
                 }
             }
         } catch (Exception ex) {

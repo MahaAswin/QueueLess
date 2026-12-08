@@ -3,6 +3,7 @@ package com.queueless.backend.shop;
 import com.queueless.backend.user.User;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -14,16 +15,20 @@ import java.util.UUID;
 @Repository
 public interface ShopRepository extends JpaRepository<Shop, UUID> {
 
+    @EntityGraph(attributePaths = {"owner"})
     List<Shop> findByOwner(User owner);
 
+    @EntityGraph(attributePaths = {"owner"})
     List<Shop> findByStatus(ShopStatus status);
 
     Page<Shop> findByStatus(ShopStatus status, Pageable pageable);
 
+    @EntityGraph(attributePaths = {"owner"})
     List<Shop> findByStatusAndCategory(ShopStatus status, ShopCategory category);
 
     List<Shop> findByStatusAndCityIgnoreCase(ShopStatus status, String city);
 
+    @EntityGraph(attributePaths = {"owner"})
     List<Shop> findByStatusAndShopNameContainingIgnoreCase(ShopStatus status, String name);
 
     long countByStatus(ShopStatus status);

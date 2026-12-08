@@ -4,6 +4,7 @@ import com.queueless.backend.shop.Shop;
 import com.queueless.backend.user.User;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
@@ -20,9 +21,13 @@ public interface OrderRepository extends JpaRepository<Order, UUID>, JpaSpecific
 
     List<Order> findByCustomerOrderByCreatedAtDesc(User customer);
 
+    @EntityGraph(attributePaths = {"customer", "shop"})
     List<Order> findByCustomerAndHiddenForCustomerFalseOrderByCreatedAtDesc(User customer);
 
     List<Order> findByShopOrderByCreatedAtDesc(Shop shop);
+
+    @EntityGraph(attributePaths = {"customer", "shop"})
+    List<Order> findByShopInOrderByCreatedAtDesc(List<Shop> shops);
 
     List<Order> findByShopIdOrderByCreatedAtDesc(UUID shopId);
 
@@ -30,10 +35,13 @@ public interface OrderRepository extends JpaRepository<Order, UUID>, JpaSpecific
 
     Page<Order> findByCustomer(User customer, Pageable pageable);
 
+    @EntityGraph(attributePaths = {"customer", "shop"})
     Page<Order> findByCustomerAndHiddenForCustomerFalse(User customer, Pageable pageable);
 
+    @EntityGraph(attributePaths = {"customer", "shop"})
     Page<Order> findByShopIn(List<Shop> shops, Pageable pageable);
 
+    @EntityGraph(attributePaths = {"customer", "shop"})
     Page<Order> findByShopInAndStatus(List<Shop> shops, OrderStatus status, Pageable pageable);
 
     @Query("SELECT COUNT(o), SUM(o.totalAmount) FROM Order o WHERE o.customer = :customer AND o.status = com.queueless.backend.order.OrderStatus.COLLECTED")

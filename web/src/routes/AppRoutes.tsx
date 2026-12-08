@@ -1,66 +1,85 @@
-import React from 'react';
+import React, { Suspense } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { ProtectedRoute } from './ProtectedRoute';
 import { getRoleHomeRoute } from '../utils/auth';
 
+const lazyNamed = <T extends Record<string, React.ComponentType<any>>>(
+  loader: () => Promise<T>,
+  exportName: keyof T
+) => React.lazy(() => loader().then((module) => ({ default: module[exportName] })));
+
 // Layouts
-import { AuthLayout } from '../layouts/AuthLayout';
-import { CustomerLayout } from '../layouts/CustomerLayout';
-import { ShopOwnerLayout } from '../layouts/ShopOwnerLayout';
-import { AdminLayout } from '../layouts/AdminLayout';
+const AuthLayout = lazyNamed(() => import('../layouts/AuthLayout'), 'AuthLayout');
+const CustomerLayout = lazyNamed(() => import('../layouts/CustomerLayout'), 'CustomerLayout');
+const ShopOwnerLayout = lazyNamed(() => import('../layouts/ShopOwnerLayout'), 'ShopOwnerLayout');
+const AdminLayout = lazyNamed(() => import('../layouts/AdminLayout'), 'AdminLayout');
 
 // Auth Pages
-import { LoginPage } from '../pages/auth/LoginPage';
-import { RegisterPage } from '../pages/auth/RegisterPage';
+const LoginPage = lazyNamed(() => import('../pages/auth/LoginPage'), 'LoginPage');
+const RegisterPage = lazyNamed(() => import('../pages/auth/RegisterPage'), 'RegisterPage');
 
 // Customer Pages
-import { CustomerHomePage } from '../pages/customer/CustomerHomePage';
-import { CustomerShopsPage } from '../pages/customer/CustomerShopsPage';
-import { ShopDetailsPage } from '../pages/customer/ShopDetailsPage';
-import { CustomerCartPage } from '../pages/customer/CustomerCartPage';
-import { CustomerCheckoutPage } from '../pages/customer/CustomerCheckoutPage';
-import { CustomerOrdersPage } from '../pages/customer/CustomerOrdersPage';
-import { OrderDetailPage } from '../pages/customer/OrderDetailPage';
-import { CustomerProfilePage } from '../pages/customer/CustomerProfilePage';
-import { CustomerNotificationsPage } from '../pages/customer/CustomerNotificationsPage';
+const CustomerHomePage = lazyNamed(() => import('../pages/customer/CustomerHomePage'), 'CustomerHomePage');
+const CustomerShopsPage = lazyNamed(() => import('../pages/customer/CustomerShopsPage'), 'CustomerShopsPage');
+const ShopDetailsPage = lazyNamed(() => import('../pages/customer/ShopDetailsPage'), 'ShopDetailsPage');
+const CustomerCartPage = lazyNamed(() => import('../pages/customer/CustomerCartPage'), 'CustomerCartPage');
+const CustomerCheckoutPage = lazyNamed(() => import('../pages/customer/CustomerCheckoutPage'), 'CustomerCheckoutPage');
+const CustomerOrdersPage = lazyNamed(() => import('../pages/customer/CustomerOrdersPage'), 'CustomerOrdersPage');
+const OrderDetailPage = lazyNamed(() => import('../pages/customer/OrderDetailPage'), 'OrderDetailPage');
+const CustomerProfilePage = lazyNamed(() => import('../pages/customer/CustomerProfilePage'), 'CustomerProfilePage');
+const CustomerNotificationsPage = lazyNamed(() => import('../pages/customer/CustomerNotificationsPage'), 'CustomerNotificationsPage');
 
 // Shop Owner Pages
-import { ShopDashboard } from '../pages/shop/ShopDashboard';
-import { ShopOrdersPage } from '../pages/shop/ShopOrdersPage';
-import { ShopOrderDetailPage } from '../pages/shop/ShopOrderDetailPage';
-import { ShopProductsPage } from '../pages/shop/ShopProductsPage';
-import { ShopPickupSlotsPage } from '../pages/shop/ShopPickupSlotsPage';
-import { ShopPickupVerificationPage } from '../pages/shop/ShopPickupVerificationPage';
-import { ShopComplaintsPage } from '../pages/shop/ShopComplaintsPage';
-import { ShopProfilePage } from '../pages/shop/ShopProfilePage';
+const ShopDashboard = lazyNamed(() => import('../pages/shop/ShopDashboard'), 'ShopDashboard');
+const ShopOrdersPage = lazyNamed(() => import('../pages/shop/ShopOrdersPage'), 'ShopOrdersPage');
+const ShopOrderDetailPage = lazyNamed(() => import('../pages/shop/ShopOrderDetailPage'), 'ShopOrderDetailPage');
+const ShopProductsPage = lazyNamed(() => import('../pages/shop/ShopProductsPage'), 'ShopProductsPage');
+const ShopPickupSlotsPage = lazyNamed(() => import('../pages/shop/ShopPickupSlotsPage'), 'ShopPickupSlotsPage');
+const ShopPickupVerificationPage = lazyNamed(() => import('../pages/shop/ShopPickupVerificationPage'), 'ShopPickupVerificationPage');
+const ShopComplaintsPage = lazyNamed(() => import('../pages/shop/ShopComplaintsPage'), 'ShopComplaintsPage');
+const ShopProfilePage = lazyNamed(() => import('../pages/shop/ShopProfilePage'), 'ShopProfilePage');
 
 // Admin Pages
-import { AdminDashboard } from '../pages/admin/AdminDashboard';
-import { AdminUsersPage } from '../pages/admin/AdminUsersPage';
-import { AdminShopsPage } from '../pages/admin/AdminShopsPage';
-import { AdminOrdersPage } from '../pages/admin/AdminOrdersPage';
-import { AdminOrderDetailPage } from '../pages/admin/AdminOrderDetailPage';
-import { AdminComplaintsPage } from '../pages/admin/AdminComplaintsPage';
-import { AdminComplaintDetailPage } from '../pages/admin/AdminComplaintDetailPage';
-import { AdminReportsPage } from '../pages/admin/AdminReportsPage';
-import { AdminSettingsPage } from '../pages/admin/AdminSettingsPage';
-import { AdminSuspensionsPage } from '../pages/admin/AdminSuspensionsPage';
-import { AdminRevenuePage } from '../pages/admin/AdminRevenuePage';
-import { AdminPoliciesPage } from '../pages/admin/AdminPoliciesPage';
-import { AdminTermsPage } from '../pages/admin/AdminTermsPage';
-import { AdminAuditLogsPage } from '../pages/admin/AdminAuditLogsPage';
+const AdminDashboard = lazyNamed(() => import('../pages/admin/AdminDashboard'), 'AdminDashboard');
+const AdminUsersPage = lazyNamed(() => import('../pages/admin/AdminUsersPage'), 'AdminUsersPage');
+const AdminShopsPage = lazyNamed(() => import('../pages/admin/AdminShopsPage'), 'AdminShopsPage');
+const AdminOrdersPage = lazyNamed(() => import('../pages/admin/AdminOrdersPage'), 'AdminOrdersPage');
+const AdminOrderDetailPage = lazyNamed(() => import('../pages/admin/AdminOrderDetailPage'), 'AdminOrderDetailPage');
+const AdminComplaintsPage = lazyNamed(() => import('../pages/admin/AdminComplaintsPage'), 'AdminComplaintsPage');
+const AdminComplaintDetailPage = lazyNamed(() => import('../pages/admin/AdminComplaintDetailPage'), 'AdminComplaintDetailPage');
+const AdminReportsPage = lazyNamed(() => import('../pages/admin/AdminReportsPage'), 'AdminReportsPage');
+const AdminSettingsPage = lazyNamed(() => import('../pages/admin/AdminSettingsPage'), 'AdminSettingsPage');
+const AdminSuspensionsPage = lazyNamed(() => import('../pages/admin/AdminSuspensionsPage'), 'AdminSuspensionsPage');
+const AdminRevenuePage = lazyNamed(() => import('../pages/admin/AdminRevenuePage'), 'AdminRevenuePage');
+const AdminPoliciesPage = lazyNamed(() => import('../pages/admin/AdminPoliciesPage'), 'AdminPoliciesPage');
+const AdminTermsPage = lazyNamed(() => import('../pages/admin/AdminTermsPage'), 'AdminTermsPage');
+const AdminAuditLogsPage = lazyNamed(() => import('../pages/admin/AdminAuditLogsPage'), 'AdminAuditLogsPage');
 
-// Shared Error Pages
-import { ForbiddenPage } from '../pages/shared/ForbiddenPage';
-import { NotFoundPage } from '../pages/shared/NotFoundPage';
-import { LandingHeroPage } from '../pages/LandingHeroPage';
-import {
-  TermsPage,
-  PrivacyPolicyPage,
-  BrokeragePolicyPage,
-  ShopOwnerAgreementPage,
-} from '../pages/legal/PolicyPages';
+// Shared Error & Legal Pages
+const ForbiddenPage = lazyNamed(() => import('../pages/shared/ForbiddenPage'), 'ForbiddenPage');
+const NotFoundPage = lazyNamed(() => import('../pages/shared/NotFoundPage'), 'NotFoundPage');
+const LandingHeroPage = lazyNamed(() => import('../pages/LandingHeroPage'), 'LandingHeroPage');
+const TermsPage = lazyNamed(() => import('../pages/legal/PolicyPages'), 'TermsPage');
+const PrivacyPolicyPage = lazyNamed(() => import('../pages/legal/PolicyPages'), 'PrivacyPolicyPage');
+const BrokeragePolicyPage = lazyNamed(() => import('../pages/legal/PolicyPages'), 'BrokeragePolicyPage');
+const ShopOwnerAgreementPage = lazyNamed(() => import('../pages/legal/PolicyPages'), 'ShopOwnerAgreementPage');
+
+const RouteLoader: React.FC = () => (
+  <div
+    style={{
+      minHeight: '100vh',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      color: '#64748B',
+      fontSize: 14,
+      fontWeight: 600,
+    }}
+  >
+    Loading...
+  </div>
+);
 
 // Root Entry Handler: Displays Hero page for visitors, Dashboard for logged-in users
 const RootRedirect: React.FC = () => {
@@ -79,7 +98,8 @@ const RootRedirect: React.FC = () => {
 
 export const AppRoutes: React.FC = () => {
   return (
-    <Routes>
+    <Suspense fallback={<RouteLoader />}>
+      <Routes>
       {/* Root Path */}
       <Route path="/" element={<RootRedirect />} />
 
@@ -155,6 +175,7 @@ export const AppRoutes: React.FC = () => {
       {/* Error & Fallback Routes */}
       <Route path="/forbidden" element={<ForbiddenPage />} />
       <Route path="*" element={<NotFoundPage />} />
-    </Routes>
+      </Routes>
+    </Suspense>
   );
 };

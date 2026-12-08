@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import type { User, Role, LoginPayload, RegisterPayload, AuthResponse, VerifyOtpPayload } from '../types/auth.types';
 import { authService } from '../services/authService';
 import { tokenStorage } from '../utils/storage';
@@ -21,7 +21,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(() => tokenStorage.getUser());
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => !!tokenStorage.getAccessToken());
-  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isLoading, setIsLoading] = useState<boolean>(() => !tokenStorage.getAccessToken() || !tokenStorage.getUser());
 
   const checkAuthSession = useCallback(async (): Promise<boolean> => {
     const token = tokenStorage.getAccessToken();
@@ -70,7 +70,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, [checkAuthSession]);
 
-  const login = async (payload: LoginPayload): Promise<AuthResponse> => {
+  const login = useCallback(async (payload: LoginPayload): Promise<AuthResponse> => {
     setIsLoading(true);
     try {
       const response = await authService.login(payload);
@@ -80,13 +80,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       setIsLoading(false);
       return response;
-    } catch (error) {
+    } finally {
       setIsLoading(false);
-      throw error;
     }
-  };
+  }, []);
 
-  const verifyOtp = async (payload: VerifyOtpPayload): Promise<AuthResponse> => {
+  const verifyOtp = useCallback(async (payload: VerifyOtpPayload): Promise<AuthResponse> => {
     setIsLoading(true);
     try {
       const response = await authService.verifyOtp(payload);
@@ -100,9 +99,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setIsLoading(false);
       throw error;
     }
-  };
+  }, []);
 
-  const register = async (payload: RegisterPayload): Promise<User> => {
+  const register = useCallback(async (payload: RegisterPayload): Promise<User> => {
     setIsLoading(true);
     try {
       const response = await authService.register(payload);
@@ -116,9 +115,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setIsLoading(false);
       throw error;
     }
-  };
+  }, []);
 
-  const logout = async (): Promise<void> => {
+  const logout = useCallback(async (): Promise<void> => {
     setIsLoading(true);
     try {
       await authService.logout();
@@ -127,7 +126,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setIsAuthenticated(false);
       setIsLoading(false);
     }
-  };
+  }, []);
 
   const role = user?.role || null;
 
@@ -140,24 +139,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     [user]
   );
 
-  return (
-    <AuthContext.Provider
-      value={{
-        user,
-        role,
-        isAuthenticated,
-        isLoading,
-        login,
-        verifyOtp,
-        register,
-        logout,
-        checkAuthSession,
-        hasRole,
-      }}
-    >
-      {children}
-    </AuthContext.Provider>
+  const value = useMemo<AuthContextType>(
+    () => ({
+      user,
+      role,
+      isAuthenticated,
+      isLoading,
+      login,
+      verifyOtp,
+      register,
+      logout,
+      checkAuthSession,
+      hasRole,
+    }),
+    [user, role, isAuthenticated, isLoading, login, verifyOtp, register, logout, checkAuthSession, hasRole]
   );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
 
 export const useAuth = (): AuthContextType => {

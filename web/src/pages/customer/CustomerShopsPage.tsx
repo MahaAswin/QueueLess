@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback, useMemo } from 'react';
+import React, { Suspense, useEffect, useState, useCallback, useMemo } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import {
   Store,
@@ -22,7 +22,9 @@ import { ShopSearch } from '../../components/shop/ShopSearch';
 import { ShopFilters, type SortOption } from '../../components/shop/ShopFilters';
 import { ShopSkeleton } from '../../components/shop/ShopSkeleton';
 import { useGeolocation } from '../../hooks/useGeolocation';
-import { NearbyShopsMap } from '../../components/shop/NearbyShopsMap';
+const NearbyShopsMap = React.lazy(() =>
+  import('../../components/shop/NearbyShopsMap').then((m) => ({ default: m.NearbyShopsMap }))
+);
 import { NearbyRadiusSelector } from '../../components/shop/NearbyRadiusSelector';
 import { ShopCard } from '../../components/shop/ShopCard';
 
@@ -178,10 +180,18 @@ export const CustomerShopsPage: React.FC = () => {
   );
 
   useEffect(() => {
-    if (!loading && !isNearbyMode) {
-      executeQuery(searchQuery, selectedCategory);
+    if (loading || isNearbyMode) return;
+    if (!searchQuery.trim() && selectedCategory === 'ALL') {
+      setDisplayedShops(allShops);
+      return;
     }
-  }, [loading, searchQuery, selectedCategory, executeQuery, isNearbyMode]);
+
+    const timer = window.setTimeout(() => {
+      executeQuery(searchQuery, selectedCategory);
+    }, 300);
+
+    return () => window.clearTimeout(timer);
+  }, [loading, searchQuery, selectedCategory, executeQuery, isNearbyMode, allShops]);
 
   const updateUrlParams = (query: string, category: ShopCategory | 'ALL') => {
     const params: Record<string, string> = {};
@@ -576,14 +586,32 @@ export const CustomerShopsPage: React.FC = () => {
           >
             {/* Interactive Leaflet Map */}
             <div style={{ position: 'sticky', top: 90 }}>
-              <NearbyShopsMap
-                userLocation={coordinates}
-                shops={filteredNearbyShops}
-                radiusMeters={selectedRadius}
-                selectedShopId={selectedShopId}
-                onSelectShop={(s) => setSelectedShopId(s.id)}
-                height={520}
-              />
+              <Suspense
+                fallback={
+                  <div
+                    className="card"
+                    style={{
+                      height: 520,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      color: 'var(--color-text-muted)',
+                      fontSize: 14,
+                    }}
+                  >
+                    Loading map...
+                  </div>
+                }
+              >
+                <NearbyShopsMap
+                  userLocation={coordinates}
+                  shops={filteredNearbyShops}
+                  radiusMeters={selectedRadius}
+                  selectedShopId={selectedShopId}
+                  onSelectShop={(s) => setSelectedShopId(s.id)}
+                  height={520}
+                />
+              </Suspense>
             </div>
 
             {/* Nearby Shops List (Sorted Nearest First) */}

@@ -70,13 +70,15 @@ export const useOrderDetail = (orderId?: string) => {
   }, [fetchOrder]);
 
   // Live polling for active orders
+  const isOrderCurrentlyActive = Boolean(order && isOrderActive(order.status));
+
   useEffect(() => {
     if (pollTimerRef.current) {
       clearInterval(pollTimerRef.current);
       pollTimerRef.current = null;
     }
 
-    if (order && isOrderActive(order.status)) {
+    if (isOrderCurrentlyActive) {
       pollTimerRef.current = setInterval(() => {
         fetchOrder(true);
       }, 10000);
@@ -88,7 +90,7 @@ export const useOrderDetail = (orderId?: string) => {
         pollTimerRef.current = null;
       }
     };
-  }, [order, fetchOrder]);
+  }, [isOrderCurrentlyActive, fetchOrder]);
 
   // Handle counter proposal acceptance
   const handleAcceptProposal = async () => {
@@ -165,11 +167,11 @@ export const useOrderDetail = (orderId?: string) => {
 
     setReordering(true);
     try {
-      for (const item of order.items) {
-        if (item.productId) {
-          await cartService.addToCart(item.productId, item.quantity);
-        }
-      }
+      await Promise.all(
+        order.items
+          .filter((item) => Boolean(item.productId))
+          .map((item) => cartService.addToCart(item.productId, item.quantity))
+      );
       navigate('/customer/cart');
     } catch (err: any) {
       alert(err?.response?.data?.message || 'Failed to reorder items.');

@@ -229,7 +229,7 @@ public class ShopService {
     @Transactional(readOnly = true)
     public List<ShopResponse> getActiveShops() {
         return shopRepository.findByStatus(ShopStatus.ACTIVE).stream()
-                .map(ShopResponse::fromEntity)
+                .map(ShopResponse::fromPublicEntity)
                 .collect(Collectors.toList());
     }
 
@@ -239,14 +239,14 @@ public class ShopService {
             return getActiveShops();
         }
         return shopRepository.findByStatusAndShopNameContainingIgnoreCase(ShopStatus.ACTIVE, name).stream()
-                .map(ShopResponse::fromEntity)
+                .map(ShopResponse::fromPublicEntity)
                 .collect(Collectors.toList());
     }
 
     @Transactional(readOnly = true)
     public List<ShopResponse> filterByCategory(ShopCategory category) {
         return shopRepository.findByStatusAndCategory(ShopStatus.ACTIVE, category).stream()
-                .map(ShopResponse::fromEntity)
+                .map(ShopResponse::fromPublicEntity)
                 .collect(Collectors.toList());
     }
 
