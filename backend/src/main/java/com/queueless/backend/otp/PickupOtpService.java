@@ -133,7 +133,7 @@ public class PickupOtpService {
                     .otpHash(otpHash)
                     .salt(salt)
                     .encryptedOtp(encryptedOtp)
-                    .expiresAt(expiresAt.atZone(ZoneId.systemDefault()).toInstant())
+                    .expiresAt(expiresAt)
                     .verified(false)
                     .consumed(false)
                     .failedAttempts(0)
