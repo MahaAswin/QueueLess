@@ -1,7 +1,7 @@
 package com.queueless.backend.order;
 
 import com.queueless.backend.notification.NotificationService;
-import com.queueless.backend.payment.cashfree.CashfreePaymentService;
+import com.queueless.backend.payment.CashfreePaymentService;
 import com.queueless.backend.product.ProductRepository;
 import com.queueless.backend.revenue.BrokerageService;
 import com.queueless.backend.shop.Shop;
@@ -12,7 +12,7 @@ import com.queueless.backend.slot.PickupSlotStatus;
 import com.queueless.backend.user.Role;
 import com.queueless.backend.user.User;
 import com.queueless.backend.user.UserRepository;
-import com.queueless.backend.verification.PickupOtpRepository;
+import com.queueless.backend.otp.PickupOtpRepository;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
