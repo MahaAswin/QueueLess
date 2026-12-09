@@ -52,6 +52,18 @@ public class SecurityConfig {
             )
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/shops/my").authenticated()
+                .requestMatchers(HttpMethod.GET,
+                    "/api/shops",
+                    "/api/shops/search",
+                    "/api/shops/category/**",
+                    "/api/shops/nearby",
+                    "/api/shops/*",
+                    "/api/shops/*/products",
+                    "/api/products/search",
+                    "/api/products/category/**",
+                    "/api/products/*"
+                ).permitAll()
                 .requestMatchers(
                     "/api/auth/register",
                     "/api/auth/login",

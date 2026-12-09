@@ -61,7 +61,10 @@ public class CashfreeClient {
                     .timeout(Duration.ofSeconds(15))
                     .build();
 
+            long startNanos = System.nanoTime();
             HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+            long durationMs = (System.nanoTime() - startNanos) / 1_000_000L;
+            log.info("[Cashfree] POST /orders -> {} ({} ms)", response.statusCode(), durationMs);
 
             if (response.statusCode() >= 200 && response.statusCode() < 300) {
                 return objectMapper.readValue(response.body(), CashfreeOrderResponse.class);
@@ -100,7 +103,10 @@ public class CashfreeClient {
                     .timeout(Duration.ofSeconds(15))
                     .build();
 
+            long startNanos = System.nanoTime();
             HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+            long durationMs = (System.nanoTime() - startNanos) / 1_000_000L;
+            log.info("[Cashfree] GET /orders/{}/payments -> {} ({} ms)", orderId, response.statusCode(), durationMs);
 
             if (response.statusCode() >= 200 && response.statusCode() < 300) {
                 return objectMapper.readValue(response.body(), new TypeReference<List<CashfreePaymentAttemptResponse>>() {});
@@ -145,7 +151,10 @@ public class CashfreeClient {
                     .timeout(Duration.ofSeconds(15))
                     .build();
 
+            long startNanos = System.nanoTime();
             HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+            long durationMs = (System.nanoTime() - startNanos) / 1_000_000L;
+            log.info("[Cashfree] POST /orders/{}/refunds -> {} ({} ms)", orderId, response.statusCode(), durationMs);
 
             if (response.statusCode() >= 200 && response.statusCode() < 300) {
                 return objectMapper.readValue(response.body(), CashfreeRefundResponse.class);

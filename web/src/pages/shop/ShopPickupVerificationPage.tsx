@@ -201,7 +201,7 @@ export const ShopPickupVerificationPage: React.FC = () => {
               style={{ width: '100%', justifyContent: 'center', height: 48, fontSize: 15 }}
               icon={<Check size={18} />}
             >
-              {loading ? 'Verifying & Handing Over...' : '✓ Verify & Handover Order'}
+              {loading ? 'Verifying & Handing Over...' : 'Verify & Handover Order'}
             </Button>
           </form>
         </div>

@@ -85,7 +85,7 @@ export const NotificationToastPoller: React.FC<NotificationToastPollerProps> = (
     } else if (role === 'CUSTOMER') {
       navigate('/customer/profile/notifications');
     } else {
-      navigate('/shop-owner/orders');
+      navigate('/shop-owner/notifications');
     }
   };
 

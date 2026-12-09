@@ -40,6 +40,7 @@ const ShopPickupSlotsPage = lazyNamed(() => import('../pages/shop/ShopPickupSlot
 const ShopPickupVerificationPage = lazyNamed(() => import('../pages/shop/ShopPickupVerificationPage'), 'ShopPickupVerificationPage');
 const ShopComplaintsPage = lazyNamed(() => import('../pages/shop/ShopComplaintsPage'), 'ShopComplaintsPage');
 const ShopProfilePage = lazyNamed(() => import('../pages/shop/ShopProfilePage'), 'ShopProfilePage');
+const ShopNotificationsPage = lazyNamed(() => import('../pages/shop/ShopNotificationsPage'), 'ShopNotificationsPage');
 
 // Admin Pages
 const AdminDashboard = lazyNamed(() => import('../pages/admin/AdminDashboard'), 'AdminDashboard');
@@ -145,6 +146,7 @@ export const AppRoutes: React.FC = () => {
           <Route path="qr-pickup" element={<Navigate to="/shop-owner/pickup-verification" replace />} />
           <Route path="complaints" element={<ShopComplaintsPage />} />
           <Route path="profile" element={<ShopProfilePage />} />
+          <Route path="notifications" element={<ShopNotificationsPage />} />
         </Route>
 
         {/* Backward Compatibility Alias for /shop */}

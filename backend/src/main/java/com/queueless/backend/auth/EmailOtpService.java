@@ -6,7 +6,9 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.security.SecureRandom;
 import java.time.Duration;
@@ -22,6 +24,7 @@ public class EmailOtpService {
     private final EmailOtpRepository emailOtpRepository;
     private final EmailService emailService;
     private final PasswordEncoder passwordEncoder;
+    private final TransactionTemplate transactionTemplate;
     private final SecureRandom secureRandom = new SecureRandom();
 
     private static final int OTP_EXPIRY_MINUTES = 5;
@@ -29,34 +32,34 @@ public class EmailOtpService {
     private static final int MAX_FAILED_ATTEMPTS = 5;
 
     /**
-     * Generate, hash, and dispatch a single-use 6-digit OTP
+     * Generate, hash, and dispatch a single-use 6-digit OTP without holding a DB transaction
+     * open during the external Brevo HTTPS API call.
      */
-    @Transactional
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public int generateAndSendOtp(String email, EmailOtpPurpose purpose) {
         String cleanEmail = email.trim().toLowerCase();
 
-        // 1. Check Resend Cooldown (60s)
-        Optional<EmailOtp> activeOtpOpt = emailOtpRepository
-                .findTopByEmailIgnoreCaseAndPurposeAndUsedFalseOrderByCreatedAtDesc(cleanEmail, purpose);
+        // 1. Short DB transaction: Check Resend Cooldown (60s) and invalidate previous unused OTPs
+        transactionTemplate.executeWithoutResult(status -> {
+            Optional<EmailOtp> activeOtpOpt = emailOtpRepository
+                    .findTopByEmailIgnoreCaseAndPurposeAndUsedFalseOrderByCreatedAtDesc(cleanEmail, purpose);
 
-        if (activeOtpOpt.isPresent()) {
-            EmailOtp activeOtp = activeOtpOpt.get();
-            Instant now = Instant.now();
-            if (activeOtp.getResendCooldownUntil() != null && activeOtp.getResendCooldownUntil().isAfter(now)) {
-                long remainingSeconds = Duration.between(now, activeOtp.getResendCooldownUntil()).getSeconds();
-                if (remainingSeconds < 1) remainingSeconds = 1;
-                throw new IllegalArgumentException("Please wait " + remainingSeconds + " seconds before requesting a new code.");
+            if (activeOtpOpt.isPresent()) {
+                EmailOtp activeOtp = activeOtpOpt.get();
+                Instant now = Instant.now();
+                if (activeOtp.getResendCooldownUntil() != null && activeOtp.getResendCooldownUntil().isAfter(now)) {
+                    long remainingSeconds = Duration.between(now, activeOtp.getResendCooldownUntil()).getSeconds();
+                    if (remainingSeconds < 1) remainingSeconds = 1;
+                    throw new IllegalArgumentException("Please wait " + remainingSeconds + " seconds before requesting a new code.");
+                }
             }
-        }
 
-        // 2. Invalidate any previous unused OTPs for this email & purpose
-        emailOtpRepository.invalidatePreviousOtps(cleanEmail, purpose);
+            emailOtpRepository.invalidatePreviousOtps(cleanEmail, purpose);
+        });
 
-        // 3. Generate Cryptographically Secure 6-Digit OTP
+        // 2. Generate Cryptographically Secure 6-Digit OTP & Hash (outside DB transaction)
         int code = 100000 + secureRandom.nextInt(900000);
         String rawOtp = String.valueOf(code);
-
-        // 4. Securely Hash OTP with BCrypt (Never store or log plaintext OTP)
         String hashedOtp = passwordEncoder.encode(rawOtp);
 
         Instant now = Instant.now();
@@ -73,7 +76,7 @@ public class EmailOtpService {
                 .used(false)
                 .build();
 
-        // 5. Dispatch email first; if SMTP fails, EmailDeliveryException rolls back transaction
+        // 3. Dispatch email outside DB transaction; if Brevo fails, EmailDeliveryException aborts before saving OTP
         if (purpose == EmailOtpPurpose.CUSTOMER_LOGIN) {
             emailService.sendCustomerLoginOtp(cleanEmail, rawOtp);
         } else if (purpose == EmailOtpPurpose.SHOP_OWNER_LOGIN) {
@@ -82,7 +85,8 @@ public class EmailOtpService {
             emailService.sendShopOwnerOtp(cleanEmail, rawOtp, true);
         }
 
-        emailOtpRepository.save(newOtp);
+        // 4. Short DB transaction: Persist OTP only after Brevo confirms acceptance
+        transactionTemplate.executeWithoutResult(status -> emailOtpRepository.save(newOtp));
 
         log.info("Secure single-use OTP dispatched for purpose [{}] to [{}]", purpose, EmailService.maskEmail(cleanEmail));
         return RESEND_COOLDOWN_SECONDS;

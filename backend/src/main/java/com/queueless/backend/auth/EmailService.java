@@ -160,20 +160,22 @@ public class EmailService {
                     .POST(HttpRequest.BodyPublishers.ofString(jsonBody, StandardCharsets.UTF_8))
                     .build();
 
+            long startNanos = System.nanoTime();
             HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            long brevoDurationMs = (System.nanoTime() - startNanos) / 1_000_000L;
             int status = response.statusCode();
 
             if (status >= 200 && status < 300) {
                 String messageId = extractMessageId(response.body());
-                log.info("Email [{}] accepted by Brevo HTTPS API (status={}, messageId={}) for delivery to [{}]",
-                        subject, status, messageId != null ? messageId : "n/a", maskedRecipient);
+                log.info("Email [{}] accepted by Brevo HTTPS API (status={}, messageId={}, durationMs={}) for delivery to [{}]",
+                        subject, status, messageId != null ? messageId : "n/a", brevoDurationMs, maskedRecipient);
                 return;
             }
 
             String safeProviderReason = sanitizeSensitiveData(
                     extractSafeBrevoError(response.body()), apiKey, cleanRecipient, senderEmail);
-            log.error("Brevo HTTPS API rejected email [{}] to [{}]: status={}, reason={}",
-                    subject, maskedRecipient, status, safeProviderReason);
+            log.error("Brevo HTTPS API rejected email [{}] to [{}]: status={}, durationMs={}, reason={}",
+                    subject, maskedRecipient, status, brevoDurationMs, safeProviderReason);
             throw new EmailDeliveryException(buildProviderErrorMessage(status, safeProviderReason));
         } catch (EmailDeliveryException ex) {
             throw ex;
