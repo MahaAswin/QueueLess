@@ -108,7 +108,7 @@ export const ShopDashboard: React.FC = () => {
           </p>
         </div>
 
-        <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+        <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', maxWidth: '100%' }}>
           <Button
             variant="outline"
             size="md"
@@ -118,13 +118,13 @@ export const ShopDashboard: React.FC = () => {
             Refresh
           </Button>
 
-          <Link to="/shop-owner/pickup-verification">
+          <Link to="/shop-owner/pickup-verification" style={{ textDecoration: 'none' }}>
             <Button variant="secondary" size="md" icon={<KeyRound size={16} />}>
               Pickup Verification
             </Button>
           </Link>
 
-          <Link to="/shop-owner/products">
+          <Link to="/shop-owner/products" style={{ textDecoration: 'none' }}>
             <Button variant="primary" size="md" icon={<Plus size={16} />}>
               Add Product
             </Button>

@@ -1,8 +1,17 @@
 import React, { useState, useEffect } from 'react';
-import { Outlet, useLocation } from 'react-router-dom';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { LayoutDashboard, Receipt, Package, Clock, KeyRound } from 'lucide-react';
 import { ShopOwnerSidebar } from './components/ShopOwnerSidebar';
 import { ShopOwnerHeader } from './components/ShopOwnerHeader';
 import { NotificationToastPoller } from '../components/feedback/NotificationToastPoller';
+
+const SHOP_MOBILE_NAV_ITEMS = [
+  { label: 'Home', path: '/shop-owner', icon: LayoutDashboard, end: true },
+  { label: 'Orders', path: '/shop-owner/orders', icon: Receipt },
+  { label: 'Products', path: '/shop-owner/products', icon: Package },
+  { label: 'Slots', path: '/shop-owner/pickup-slots', icon: Clock },
+  { label: 'Verify', path: '/shop-owner/pickup-verification', icon: KeyRound },
+];
 
 export const ShopOwnerLayout: React.FC = () => {
   const [isExpanded, setIsExpanded] = useState(false);
@@ -104,6 +113,31 @@ export const ShopOwnerLayout: React.FC = () => {
         </main>
         <NotificationToastPoller role="SHOP_OWNER" />
       </div>
+
+      {/* Mobile Bottom Navigation Bar */}
+      <nav className="mobile-bottom-nav" aria-label="Shop Owner Mobile Navigation">
+        {SHOP_MOBILE_NAV_ITEMS.map((item) => {
+          const Icon = item.icon;
+          return (
+            <NavLink
+              key={item.path}
+              to={item.path}
+              end={item.end}
+              className={({ isActive }) => `mobile-bottom-nav-item ${isActive ? 'active' : ''}`}
+            >
+              {({ isActive }) => (
+                <>
+                  <div className={`mobile-bottom-nav-icon-wrap ${isActive ? 'active' : ''}`}>
+                    <Icon size={20} strokeWidth={isActive ? 2.3 : 1.9} />
+                  </div>
+                  <span className="mobile-bottom-nav-label">{item.label}</span>
+                  {isActive && <span className="mobile-nav-active-dot" />}
+                </>
+              )}
+            </NavLink>
+          );
+        })}
+      </nav>
     </div>
   );
 };

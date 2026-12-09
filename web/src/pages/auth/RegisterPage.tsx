@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { User, Mail, Lock, ArrowRight, AlertCircle, Store, CloudLightning } from 'lucide-react';
+import { User, Mail, Lock, ArrowRight, AlertCircle, Store, CloudLightning, X, ShieldCheck, Percent } from 'lucide-react';
 import { TermsModal } from '../../components/terms/TermsModal';
 import { useAuth } from '../../context/AuthContext';
 import { Button } from '../../components/ui/Button';
@@ -21,6 +21,7 @@ export const RegisterPage: React.FC = () => {
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [privacyAccepted, setPrivacyAccepted] = useState(false);
   const [isTermsModalOpen, setIsTermsModalOpen] = useState(false);
+  const [activePolicyModal, setActivePolicyModal] = useState<'privacy' | 'brokerage' | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitSeconds, setSubmitSeconds] = useState(0);
@@ -259,14 +260,26 @@ export const RegisterPage: React.FC = () => {
                 {role === 'SHOP_OWNER' ? 'Shop Owner Agreement' : 'Customer Terms of Service'}
               </button>
               {' '}and{' '}
-              <Link
-                to="/brokerage-policy"
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{ color: 'var(--color-primary)', fontWeight: 600, textDecoration: 'underline' }}
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setActivePolicyModal('brokerage');
+                }}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  padding: 0,
+                  color: 'var(--color-primary)',
+                  fontWeight: 600,
+                  textDecoration: 'underline',
+                  cursor: 'pointer',
+                  fontSize: 12.5,
+                }}
               >
                 Brokerage &amp; Refund Policy
-              </Link>
+              </button>
               .
             </span>
           </label>
@@ -285,14 +298,26 @@ export const RegisterPage: React.FC = () => {
             />
             <span>
               I consent to the{' '}
-              <Link
-                to="/privacy"
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{ color: 'var(--color-primary)', fontWeight: 600, textDecoration: 'underline' }}
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setActivePolicyModal('privacy');
+                }}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  padding: 0,
+                  color: 'var(--color-primary)',
+                  fontWeight: 600,
+                  textDecoration: 'underline',
+                  cursor: 'pointer',
+                  fontSize: 12.5,
+                }}
               >
                 Privacy Policy
-              </Link>
+              </button>
               {' '}and understand how QueueLess processes my personal, order, and verification data.
             </span>
           </label>
@@ -305,6 +330,159 @@ export const RegisterPage: React.FC = () => {
           onAccept={() => setTermsAccepted(true)}
           showAcceptButton
         />
+
+        {activePolicyModal && (
+          <div
+            onClick={() => setActivePolicyModal(null)}
+            style={{
+              position: 'fixed',
+              inset: 0,
+              backgroundColor: 'rgba(15, 23, 42, 0.55)',
+              backdropFilter: 'blur(4px)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              zIndex: 1000,
+              padding: 16,
+            }}
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                backgroundColor: '#FFFFFF',
+                borderRadius: 18,
+                maxWidth: 560,
+                width: '100%',
+                maxHeight: '85dvh',
+                display: 'flex',
+                flexDirection: 'column',
+                overflow: 'hidden',
+                boxShadow: '0 24px 48px rgba(15, 23, 42, 0.22)',
+                border: '1px solid #E5E7EB',
+              }}
+            >
+              <div
+                style={{
+                  padding: '16px 20px',
+                  borderBottom: '1px solid #E5E7EB',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 12,
+                  backgroundColor: '#FAF7F0',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <div
+                    style={{
+                      width: 36,
+                      height: 36,
+                      borderRadius: 10,
+                      backgroundColor: '#ECFDF5',
+                      color: '#0F5132',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    {activePolicyModal === 'privacy' ? <ShieldCheck size={19} /> : <Percent size={19} />}
+                  </div>
+                  <div>
+                    <h3 style={{ margin: 0, fontSize: 16.5, fontWeight: 800, color: '#0F172A' }}>
+                      {activePolicyModal === 'privacy' ? 'QueueLess Privacy Policy' : 'Brokerage & Refund Policy'}
+                    </h3>
+                    <p style={{ margin: 0, fontSize: 12, color: '#64748B' }}>
+                      {activePolicyModal === 'privacy'
+                        ? 'How we collect, protect, and unlock your contact data'
+                        : 'Platform brokerage fees, loyalty waivers, and refund rules'}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  aria-label="Close"
+                  onClick={() => setActivePolicyModal(null)}
+                  style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#64748B', padding: 4 }}
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              <div style={{ padding: '18px 20px', overflowY: 'auto', fontSize: 13.5, color: '#334155', lineHeight: 1.6 }}>
+                {activePolicyModal === 'privacy' ? (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                    <div>
+                      <strong style={{ color: '#0F172A' }}>1. Information We Collect</strong>
+                      <ul style={{ margin: '6px 0 0 0', paddingLeft: 18 }}>
+                        <li>Account details: full name, email, phone number, role, and policy acceptance timestamp.</li>
+                        <li>Order &amp; verification data: order items, pickup slot times, QR/OTP verification status, and brokerage references.</li>
+                        <li>Shop onboarding data: store name, address, GPS coordinates, and verification documents for admin approval.</li>
+                      </ul>
+                    </div>
+                    <div>
+                      <strong style={{ color: '#0F172A' }}>2. Contact Privacy &amp; Controlled Unlock</strong>
+                      <ul style={{ margin: '6px 0 0 0', paddingLeft: 18 }}>
+                        <li>Your phone number and email remain masked until <strong>both</strong> customer and shop owner brokerage payments are verified.</li>
+                      </ul>
+                    </div>
+                    <div>
+                      <strong style={{ color: '#0F172A' }}>3. Security &amp; Credential Protection</strong>
+                      <ul style={{ margin: '6px 0 0 0', paddingLeft: 18 }}>
+                        <li>Passwords and OTPs are hashed with BCrypt and never stored or logged in plaintext.</li>
+                      </ul>
+                    </div>
+                  </div>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                    <div>
+                      <strong style={{ color: '#0F172A' }}>1. Dual-Tier Platform Brokerage</strong>
+                      <ul style={{ margin: '6px 0 0 0', paddingLeft: 18 }}>
+                        <li>Customers pay <strong>0.50%</strong> platform brokerage and shop owners pay <strong>1.00%</strong> after order acceptance.</li>
+                        <li>Actual order amounts are settled directly between customer and shop at pickup.</li>
+                      </ul>
+                    </div>
+                    <div>
+                      <strong style={{ color: '#0F172A' }}>2. Refunds &amp; Cancellations</strong>
+                      <ul style={{ margin: '6px 0 0 0', paddingLeft: 18 }}>
+                        <li>Eligible brokerage refunds are processed automatically through Cashfree according to platform cancellation rules.</li>
+                      </ul>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div
+                style={{
+                  padding: '14px 20px',
+                  borderTop: '1px solid #E5E7EB',
+                  display: 'flex',
+                  justifyContent: 'flex-end',
+                  gap: 10,
+                  backgroundColor: '#FFFFFF',
+                }}
+              >
+                <Button type="button" variant="outline" size="sm" onClick={() => setActivePolicyModal(null)}>
+                  Close
+                </Button>
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="sm"
+                  onClick={() => {
+                    if (activePolicyModal === 'privacy') {
+                      setPrivacyAccepted(true);
+                    } else {
+                      setTermsAccepted(true);
+                    }
+                    setActivePolicyModal(null);
+                  }}
+                >
+                  I Understand &amp; Accept
+                </Button>
+              </div>
+            </div>
+          </div>
+        )}
 
         <Button
           type="submit"

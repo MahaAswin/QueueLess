@@ -66,6 +66,7 @@ export const ShopOwnerSidebar: React.FC<ShopOwnerSidebarProps> = ({
       role="navigation"
       aria-label="Shop Owner Navigation"
       className={`app-sidebar ${isExpanded ? 'expanded open' : 'collapsed'}`}
+      style={{ height: '100dvh', maxHeight: '100dvh', display: 'flex', flexDirection: 'column' }}
     >
       {/* Brand Header */}
       <div
@@ -108,7 +109,7 @@ export const ShopOwnerSidebar: React.FC<ShopOwnerSidebarProps> = ({
       </div>
 
       {/* Navigation Links */}
-      <div style={{ flex: 1, padding: isExpanded ? '20px 14px' : '16px 8px', overflowY: 'auto' }}>
+      <div style={{ flex: 1, minHeight: 0, padding: isExpanded ? '16px 14px' : '16px 8px', overflowY: 'auto' }}>
         {isExpanded && (
           <div
             className="sidebar-section-title"
@@ -189,7 +190,8 @@ export const ShopOwnerSidebar: React.FC<ShopOwnerSidebarProps> = ({
       {/* User Card Footer */}
       <div
         style={{
-          padding: isExpanded ? '16px' : '12px 8px',
+          flexShrink: 0,
+          padding: isExpanded ? '14px 16px max(16px, env(safe-area-inset-bottom))' : '12px 8px max(12px, env(safe-area-inset-bottom))',
           borderTop: '1px solid var(--color-border)',
           display: 'flex',
           flexDirection: isExpanded ? 'row' : 'column',

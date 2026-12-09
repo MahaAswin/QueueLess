@@ -130,8 +130,16 @@ export const ShopOrdersPage: React.FC = () => {
           </p>
         </div>
       ) : (
-        <div className="data-table-container" style={{ marginBottom: 24 }}>
-          <table className="data-table">
+        <div
+          className="data-table-container"
+          style={{
+            marginBottom: 24,
+            width: '100%',
+            overflowX: 'auto',
+            WebkitOverflowScrolling: 'touch',
+          }}
+        >
+          <table className="data-table" style={{ minWidth: 780, width: '100%' }}>
             <thead>
               <tr>
                 <th>Order Ref</th>

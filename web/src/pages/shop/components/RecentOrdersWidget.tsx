@@ -88,8 +88,11 @@ export const RecentOrdersWidget: React.FC<RecentOrdersWidgetProps> = ({
           </div>
         </div>
       ) : (
-        <div className="data-table-container">
-          <table className="data-table">
+        <div
+          className="data-table-container"
+          style={{ width: '100%', overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}
+        >
+          <table className="data-table" style={{ minWidth: 720, width: '100%' }}>
             <thead>
               <tr>
                 <th>Order Ref</th>
