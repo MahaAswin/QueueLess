@@ -50,7 +50,11 @@ export const ShopSearch: React.FC<ShopSearchProps> = ({
 
         <input
           id="shop-search-input"
-          type="text"
+          type="search"
+          autoComplete="on"
+          autoCorrect="on"
+          spellCheck={true}
+          enterKeyHint="search"
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}

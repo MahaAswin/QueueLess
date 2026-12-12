@@ -41,6 +41,9 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(({
           ref={ref}
           id={inputId}
           type={resolvedType}
+          autoComplete={props.autoComplete ?? (isPasswordField ? 'current-password' : 'on')}
+          autoCorrect={props.autoCorrect ?? (isPasswordField ? 'off' : 'on')}
+          spellCheck={props.spellCheck ?? !isPasswordField}
           className={`form-input ${className}`}
           style={{
             paddingLeft: leftIcon ? 38 : 14,

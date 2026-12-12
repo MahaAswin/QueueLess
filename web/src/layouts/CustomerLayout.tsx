@@ -16,6 +16,8 @@ import { QueueLessLogo } from '../components/ui/QueueLessLogo';
 import { useAuth } from '../context/AuthContext';
 import { notificationService } from '../services/notificationService';
 import { cartService } from '../services/cartService';
+import { shopService } from '../services/shopService';
+import type { Shop } from '../types/shop.types';
 import { NotificationToastPoller } from '../components/feedback/NotificationToastPoller';
 
 interface CustomerNavItem {
@@ -43,6 +45,21 @@ export const CustomerLayout: React.FC = () => {
   const [unreadNotificationsCount, setUnreadNotificationsCount] = useState<number>(0);
   const [cartCount, setCartCount] = useState<number>(0);
   const [hoveredTooltip, setHoveredTooltip] = useState<{ label: string; top: number } | null>(null);
+  const [cachedShops, setCachedShops] = useState<Shop[]>([]);
+  const [searchFocused, setSearchFocused] = useState(false);
+
+  const searchSuggestions = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q || cachedShops.length === 0) return [];
+    return cachedShops
+      .filter((s) => {
+        const name = (s.shopName || s.name || '').toLowerCase();
+        const cat = (s.category || '').toLowerCase();
+        const city = (s.city || '').toLowerCase();
+        return name.includes(q) || cat.includes(q) || city.includes(q);
+      })
+      .slice(0, 6);
+  }, [searchQuery, cachedShops]);
 
   // Extract friendly display name from logged-in user profile
   const displayName = useMemo(() => {
@@ -428,13 +445,31 @@ export const CustomerLayout: React.FC = () => {
             <form onSubmit={handleSearchSubmit} style={{ width: '100%', position: 'relative' }}>
               <Search
                 size={17}
-                style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--color-text-muted)' }}
+                style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--color-text-muted)', pointerEvents: 'none' }}
               />
               <input
-                type="text"
+                type="search"
+                autoComplete="on"
+                autoCorrect="on"
+                spellCheck={true}
+                enterKeyHint="search"
                 placeholder="Search partner shops, categories, or items..."
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onFocus={() => {
+                  setSearchFocused(true);
+                  if (cachedShops.length === 0) {
+                    shopService.getActiveShops().then(setCachedShops).catch(() => {});
+                  }
+                }}
+                onBlur={() => {
+                  window.setTimeout(() => setSearchFocused(false), 180);
+                }}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  if (cachedShops.length === 0) {
+                    shopService.getActiveShops().then(setCachedShops).catch(() => {});
+                  }
+                }}
                 style={{
                   width: '100%',
                   padding: '9px 14px 9px 36px',
@@ -446,6 +481,83 @@ export const CustomerLayout: React.FC = () => {
                   color: 'var(--color-text)',
                 }}
               />
+
+              {searchFocused && searchQuery.trim().length > 0 && (
+                <div
+                  style={{
+                    position: 'absolute',
+                    top: 'calc(100% + 6px)',
+                    left: 0,
+                    right: 0,
+                    backgroundColor: '#FFFFFF',
+                    border: '1px solid var(--color-border)',
+                    borderRadius: 14,
+                    boxShadow: '0 12px 28px rgba(15, 23, 42, 0.14)',
+                    zIndex: 120,
+                    overflow: 'hidden',
+                  }}
+                >
+                  {searchSuggestions.length > 0 ? (
+                    searchSuggestions.map((shop) => (
+                      <button
+                        key={shop.id}
+                        type="button"
+                        onMouseDown={(e) => {
+                          e.preventDefault();
+                          setSearchFocused(false);
+                          setSearchQuery('');
+                          navigate(`/customer/shop/${shop.id}`);
+                        }}
+                        style={{
+                          width: '100%',
+                          padding: '10px 14px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: 10,
+                          textAlign: 'left',
+                          borderBottom: '1px solid var(--color-border-subtle)',
+                          backgroundColor: '#FFFFFF',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--color-text-main)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                            {shop.shopName || shop.name}
+                          </div>
+                          <div style={{ fontSize: 11.5, color: 'var(--color-text-muted)' }}>
+                            {shop.category} • {shop.city}
+                          </div>
+                        </div>
+                        <span style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--color-primary)', flexShrink: 0 }}>
+                          Open →
+                        </span>
+                      </button>
+                    ))
+                  ) : (
+                    <button
+                      type="submit"
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        setSearchFocused(false);
+                        navigate(`/customer/shops?search=${encodeURIComponent(searchQuery.trim())}`);
+                      }}
+                      style={{
+                        width: '100%',
+                        padding: '11px 14px',
+                        textAlign: 'left',
+                        fontSize: 13,
+                        fontWeight: 600,
+                        color: 'var(--color-primary)',
+                        backgroundColor: '#FFFFFF',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      Search for “{searchQuery.trim()}” →
+                    </button>
+                  )}
+                </div>
+              )}
             </form>
           </div>
 
