@@ -14,6 +14,7 @@ import {
   BookOpen,
   Beef,
   Navigation,
+  Star,
 } from 'lucide-react';
 import type { Shop, ShopCategory } from '../../types/shop.types';
 import { Button } from '../ui/Button';
@@ -327,26 +328,50 @@ export const ShopCard: React.FC<ShopCardProps> = ({ shop, isSelected = false, on
               {shopName}
             </h3>
 
-            {(shop.status === 'SUSPENDED' || (shop.suspensionCount ?? 0) > 0) && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
               <span
+                title={`${(shop.rating ?? 5.0).toFixed(1)} out of 5 stars (${shop.reviewCount ?? 0} reviews)`}
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: 4,
-                  fontSize: 11,
+                  fontSize: 11.5,
                   fontWeight: 700,
                   padding: '3px 8px',
                   borderRadius: 'var(--radius-full)',
-                  backgroundColor: '#FEF2F2',
-                  color: '#B91C1C',
-                  border: '1px solid #FECACA',
+                  backgroundColor: '#FFFBEB',
+                  color: '#B45309',
+                  border: '1px solid #FDE68A',
                 }}
               >
-                {shop.status === 'SUSPENDED'
-                  ? 'Suspended'
-                  : `${shop.suspensionCount} Prior Suspension${shop.suspensionCount === 1 ? '' : 's'}`}
+                <Star size={12} fill="#F59E0B" color="#F59E0B" />
+                <span>{(shop.rating ?? 5.0).toFixed(1)}</span>
+                {(shop.reviewCount ?? 0) > 0 && (
+                  <span style={{ fontWeight: 500, color: '#92400E' }}>({shop.reviewCount})</span>
+                )}
               </span>
-            )}
+
+              {(shop.status === 'SUSPENDED' || (shop.suspensionCount ?? 0) > 0) && (
+                <span
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 4,
+                    fontSize: 11,
+                    fontWeight: 700,
+                    padding: '3px 8px',
+                    borderRadius: 'var(--radius-full)',
+                    backgroundColor: '#FEF2F2',
+                    color: '#B91C1C',
+                    border: '1px solid #FECACA',
+                  }}
+                >
+                  {shop.status === 'SUSPENDED'
+                    ? 'Suspended'
+                    : `${shop.suspensionCount} Prior Suspension${shop.suspensionCount === 1 ? '' : 's'}`}
+                </span>
+              )}
+            </div>
           </div>
 
           {/* Shop Description */}

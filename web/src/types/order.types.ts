@@ -64,6 +64,9 @@ export interface Order {
   shopCancellationRefundStatus?: string;
   items: OrderItem[];
   pickupSlot?: OrderPickupSlotInfo;
+  reviewSubmitted?: boolean;
+  reviewSkipped?: boolean;
+  reviewRating?: number;
   createdAt: string;
   updatedAt?: string;
 }

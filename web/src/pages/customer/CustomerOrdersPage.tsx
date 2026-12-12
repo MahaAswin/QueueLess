@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Receipt,
@@ -11,6 +11,8 @@ import { useCustomerOrders, type OrderFilterTab, isOrderActive } from './orders/
 import { OrderCard } from './orders/OrderCard';
 import { FeaturedOrderJourney } from './orders/FeaturedOrderJourney';
 import { OrderPickupPass } from './orders/OrderPickupPass';
+import { OrderReviewModal } from '../../components/feedback/OrderReviewModal';
+import type { Order } from '../../types/order.types';
 import { RemoveOrderModal } from './orders/RemoveOrderModal';
 import { OrdersListSkeleton } from './orders/OrdersListSkeleton';
 import { Button } from '../../components/ui/Button';
@@ -64,6 +66,22 @@ export const CustomerOrdersPage: React.FC = () => {
     refetch,
   } = useCustomerOrders();
 
+  const [reviewOrder, setReviewOrder] = useState<Order | null>(null);
+
+  useEffect(() => {
+    if (reviewOrder || orders.length === 0) return;
+    const pendingReview = orders.find(
+      (o) =>
+        (o.status === 'COMPLETED' || o.status === 'COLLECTED') &&
+        !o.reviewSubmitted &&
+        !o.reviewSkipped &&
+        !localStorage.getItem(`queueless_review_handled_${o.id}`)
+    );
+    if (pendingReview) {
+      setReviewOrder(pendingReview);
+    }
+  }, [orders, reviewOrder]);
+
   const filterTabs: { id: OrderFilterTab; label: string; count: number }[] = [
     { id: 'ALL', label: 'All Orders', count: counts.all },
     { id: 'ACTIVE', label: 'Active', count: counts.active },
@@ -82,6 +100,23 @@ export const CustomerOrdersPage: React.FC = () => {
         <OrderPickupPass
           order={selectedOrderForQR}
           onClose={() => setSelectedOrderForQR(null)}
+        />
+      )}
+
+      {/* Post-Completion 5-Star Review Modal */}
+      {reviewOrder && (
+        <OrderReviewModal
+          order={reviewOrder}
+          onClose={() => setReviewOrder(null)}
+          onSubmitted={(_, rating) => {
+            setReviewOrder(null);
+            setToastMessage(`Thanks for rating ${rating}/5 stars!`);
+            void refetch();
+          }}
+          onSkipped={() => {
+            setReviewOrder(null);
+            void refetch();
+          }}
         />
       )}
 
@@ -353,6 +388,7 @@ export const CustomerOrdersPage: React.FC = () => {
                 onCancel={handleCancelOrder}
                 onReorder={handleReorder}
                 onOpenQR={(ord) => setSelectedOrderForQR(ord)}
+                onOpenReview={(ord) => setReviewOrder(ord)}
                 onRemove={(ord) => setOrderToRemove(ord)}
               />
             ))}

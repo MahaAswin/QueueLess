@@ -118,6 +118,18 @@ public class Shop {
     @Column(name = "suspension_count", nullable = false, columnDefinition = "integer default 0")
     private int suspensionCount = 0;
 
+    @Builder.Default
+    @Column(name = "rating", nullable = false, columnDefinition = "double precision default 5.0")
+    private Double rating = 5.0;
+
+    @Builder.Default
+    @Column(name = "review_count", nullable = false, columnDefinition = "integer default 0")
+    private int reviewCount = 0;
+
+    @Builder.Default
+    @Column(name = "rating_sum", nullable = false, columnDefinition = "integer default 0")
+    private int ratingSum = 0;
+
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
 

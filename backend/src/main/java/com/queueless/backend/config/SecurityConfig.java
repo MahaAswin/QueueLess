@@ -60,6 +60,7 @@ public class SecurityConfig {
                     "/api/shops/nearby",
                     "/api/shops/*",
                     "/api/shops/*/products",
+                    "/api/shops/*/reviews",
                     "/api/products/search",
                     "/api/products/category/**",
                     "/api/products/*"

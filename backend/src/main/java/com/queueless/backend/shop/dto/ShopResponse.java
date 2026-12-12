@@ -49,6 +49,8 @@ public class ShopResponse {
     private ShopStatus status;
     private int validComplaintCount;
     private int suspensionCount;
+    private Double rating;
+    private int reviewCount;
     private Instant createdAt;
     private Instant updatedAt;
 
@@ -77,6 +79,8 @@ public class ShopResponse {
                 .status(shop.getStatus())
                 .validComplaintCount(shop.getValidComplaintCount())
                 .suspensionCount(shop.getSuspensionCount())
+                .rating(shop.getRating() != null ? shop.getRating() : 5.0)
+                .reviewCount(shop.getReviewCount())
                 .createdAt(shop.getCreatedAt())
                 .updatedAt(shop.getUpdatedAt())
                 .build();
@@ -101,6 +105,8 @@ public class ShopResponse {
                 .status(shop.getStatus())
                 .validComplaintCount(shop.getValidComplaintCount())
                 .suspensionCount(shop.getSuspensionCount())
+                .rating(shop.getRating() != null ? shop.getRating() : 5.0)
+                .reviewCount(shop.getReviewCount())
                 .createdAt(shop.getCreatedAt())
                 .updatedAt(shop.getUpdatedAt())
                 .build();

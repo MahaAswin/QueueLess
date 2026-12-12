@@ -18,7 +18,9 @@ import {
   Leaf,
   Users,
   CreditCard,
+  Star,
 } from 'lucide-react';
+import { OrderReviewModal } from '../../components/feedback/OrderReviewModal';
 import { shopService } from '../../services/shopService';
 import { orderService } from '../../services/orderService';
 import type { Shop, ShopCategory } from '../../types/shop.types';
@@ -146,6 +148,21 @@ export const CustomerHomePage: React.FC = () => {
     return orders.find((o) => ORDER_ACTIVE_STATUSES.includes(o.status));
   }, [orders]);
 
+  const [reviewOrder, setReviewOrder] = useState<Order | null>(null);
+  useEffect(() => {
+    if (reviewOrder || orders.length === 0) return;
+    const pendingReview = orders.find(
+      (o) =>
+        (o.status === 'COMPLETED' || o.status === 'COLLECTED') &&
+        !o.reviewSubmitted &&
+        !o.reviewSkipped &&
+        !localStorage.getItem(`queueless_review_handled_${o.id}`)
+    );
+    if (pendingReview) {
+      setReviewOrder(pendingReview);
+    }
+  }, [orders, reviewOrder]);
+
   // Filtered shops for preview section
   const filteredShops = useMemo(() => {
     if (selectedCategory === 'ALL') return shops;
@@ -170,6 +187,21 @@ export const CustomerHomePage: React.FC = () => {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 36 }}>
+      {reviewOrder && (
+        <OrderReviewModal
+          order={reviewOrder}
+          onClose={() => setReviewOrder(null)}
+          onSubmitted={() => {
+            setReviewOrder(null);
+            void loadOrders();
+            void loadShops();
+          }}
+          onSkipped={() => {
+            setReviewOrder(null);
+            void loadOrders();
+          }}
+        />
+      )}
       {/* 1. HERO SECTION */}
       <section
         className="hero-card"
@@ -1750,7 +1782,26 @@ export const CustomerHomePage: React.FC = () => {
                     >
                       <Store size={22} />
                     </div>
-                    <Badge variant="neutral">{CATEGORY_LABELS[shop.category] || shop.category}</Badge>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                      <span
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 4,
+                          fontSize: 12,
+                          fontWeight: 700,
+                          color: '#B45309',
+                          backgroundColor: '#FFFBEB',
+                          border: '1px solid #FDE68A',
+                          padding: '3px 8px',
+                          borderRadius: 'var(--radius-full)',
+                        }}
+                      >
+                        <Star size={12} fill="#F59E0B" color="#F59E0B" />
+                        <span>{(shop.rating ?? 5.0).toFixed(1)}</span>
+                      </span>
+                      <Badge variant="neutral">{CATEGORY_LABELS[shop.category] || shop.category}</Badge>
+                    </div>
                   </div>
 
                   <h3

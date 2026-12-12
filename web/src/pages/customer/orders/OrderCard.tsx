@@ -4,6 +4,7 @@ import {
   Calendar,
   ShoppingBag,
   RotateCcw,
+  Star,
   Trash2,
   XCircle,
 } from 'lucide-react';
@@ -25,6 +26,7 @@ interface OrderCardProps {
   onCancel: (orderId: string) => void;
   onReorder: (order: Order) => void;
   onOpenQR: (order: Order) => void;
+  onOpenReview?: (order: Order) => void;
   onRemove?: (order: Order) => void;
 }
 
@@ -36,6 +38,7 @@ export const OrderCard: React.FC<OrderCardProps> = ({
   onCancel,
   onReorder,
   onOpenQR,
+  onOpenReview,
   onRemove,
 }) => {
   const canCancel = order.status === 'PENDING' || order.status === 'CONFIRMED';
@@ -277,6 +280,49 @@ export const OrderCard: React.FC<OrderCardProps> = ({
               <span>{isCancelling ? '...' : 'Cancel'}</span>
             </button>
           )}
+
+          {/* Rating indicator or Rate button for completed orders */}
+          {isCompleted && order.reviewSubmitted && order.reviewRating ? (
+            <span
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 4,
+                padding: '6px 10px',
+                borderRadius: '8px',
+                backgroundColor: '#FFFBEB',
+                color: '#B45309',
+                border: '1px solid #FDE68A',
+                fontSize: 11.5,
+                fontWeight: 700,
+              }}
+            >
+              <Star size={12} fill="#F59E0B" color="#F59E0B" />
+              <span>{order.reviewRating}/5</span>
+            </span>
+          ) : isCompleted && !order.reviewSubmitted && onOpenReview ? (
+            <button
+              type="button"
+              onClick={() => onOpenReview(order)}
+              title="Rate this shop"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 4,
+                padding: '6px 10px',
+                borderRadius: '8px',
+                backgroundColor: '#FFFBEB',
+                color: '#B45309',
+                border: '1px solid #FCD34D',
+                fontSize: 11.5,
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              <Star size={12} fill="#F59E0B" color="#F59E0B" />
+              <span>Rate</span>
+            </button>
+          ) : null}
 
           {/* Reorder if completed */}
           {canReorder && (

@@ -73,6 +73,7 @@ export interface Shop {
   latitude?: number;
   longitude?: number;
   rating?: number;
+  reviewCount?: number;
   totalOrdersCount?: number;
   imageUrl?: string;
   ownerId?: string;

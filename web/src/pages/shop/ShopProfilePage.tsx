@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Store, Plus, CheckCircle2, AlertCircle, Save, RotateCcw } from 'lucide-react';
+import { Store, Plus, CheckCircle2, AlertCircle, Save, RotateCcw, Star } from 'lucide-react';
 import { useShopOwnerProfile } from './hooks/useShopOwnerProfile';
 import { OwnerAccountCard } from './components/OwnerAccountCard';
 import { ShopInformationForm } from './components/ShopInformationForm';
@@ -60,9 +60,38 @@ export const ShopProfilePage: React.FC = () => {
         }}
       >
         <div>
-          <h1 style={{ fontSize: 24, fontWeight: 800, margin: '0 0 4px 0', color: 'var(--color-text-main)' }}>
-            Shop Profile
-          </h1>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 4 }}>
+            <h1 style={{ fontSize: 24, fontWeight: 800, margin: 0, color: 'var(--color-text-main)' }}>
+              Shop Profile
+            </h1>
+            {shops.length > 0 && (() => {
+              const activeShop = shops.find((s) => s.id === selectedShopId) || shops[0];
+              const ratingVal = activeShop?.rating ?? 5.0;
+              const reviewsVal = activeShop?.reviewCount ?? 0;
+              return (
+                <span
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 5,
+                    fontSize: 13,
+                    fontWeight: 700,
+                    padding: '4px 11px',
+                    borderRadius: 'var(--radius-full)',
+                    backgroundColor: '#FFFBEB',
+                    color: '#B45309',
+                    border: '1px solid #FDE68A',
+                  }}
+                >
+                  <Star size={14} fill="#F59E0B" color="#F59E0B" />
+                  <span>{ratingVal.toFixed(1)} / 5.0</span>
+                  <span style={{ fontWeight: 500, color: '#92400E' }}>
+                    ({reviewsVal} {reviewsVal === 1 ? 'review' : 'reviews'})
+                  </span>
+                </span>
+              );
+            })()}
+          </div>
           <p style={{ color: 'var(--color-text-muted)', fontSize: 14, margin: 0 }}>
             Manage your shop information and operating settings.
           </p>

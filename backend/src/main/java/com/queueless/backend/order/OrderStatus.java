@@ -8,5 +8,5 @@ public enum OrderStatus {
     PREPARING,
     READY_FOR_PICKUP,
     COLLECTED,
-    CANCELLED
+    COMPLETED, CANCELLED
 }

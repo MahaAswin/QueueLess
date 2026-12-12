@@ -50,6 +50,9 @@ public class OrderResponse {
 
     private List<OrderItemResponse> items;
     private PickupSlotResponse pickupSlot;
+    private boolean reviewSubmitted;
+    private boolean reviewSkipped;
+    private Integer reviewRating;
     private Instant createdAt;
     private Instant updatedAt;
 
@@ -119,6 +122,9 @@ public class OrderResponse {
                 .shopCancellationRefundStatus(order.getShopCancellationRefundStatus())
                 .items(itemResponses)
                 .pickupSlot(pickupSlot)
+                .reviewSubmitted(order.isReviewSubmitted())
+                .reviewSkipped(order.isReviewSkipped())
+                .reviewRating(order.getReviewRating())
                 .createdAt(order.getCreatedAt())
                 .updatedAt(order.getUpdatedAt())
                 .build();

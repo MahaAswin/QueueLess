@@ -23,6 +23,7 @@ import {
   Pill,
   BookOpen,
   Beef,
+  Star,
 } from 'lucide-react';
 import { shopService } from '../../services/shopService';
 import { productService } from '../../services/productService';
@@ -542,6 +543,26 @@ export const ShopDetailsPage: React.FC = () => {
                 <Badge variant={isShopActive ? 'success' : shop.status === 'SUSPENDED' ? 'error' : 'warning'}>
                   {isShopActive ? 'Express Pickup Open' : shop.status === 'SUSPENDED' ? 'Suspended' : shop.status}
                 </Badge>
+                <span
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 5,
+                    fontSize: 12.5,
+                    fontWeight: 700,
+                    padding: '4px 10px',
+                    borderRadius: 'var(--radius-full)',
+                    backgroundColor: '#FFFBEB',
+                    color: '#B45309',
+                    border: '1px solid #FDE68A',
+                  }}
+                >
+                  <Star size={13} fill="#F59E0B" color="#F59E0B" />
+                  <span>{(shop.rating ?? 5.0).toFixed(1)}</span>
+                  <span style={{ fontWeight: 500, color: '#92400E' }}>
+                    ({shop.reviewCount ?? 0} {(shop.reviewCount ?? 0) === 1 ? 'review' : 'reviews'})
+                  </span>
+                </span>
                 {(shop.suspensionCount ?? 0) > 0 && (
                   <Badge variant="error">
                     {shop.suspensionCount} Prior Suspension{shop.suspensionCount === 1 ? '' : 's'}

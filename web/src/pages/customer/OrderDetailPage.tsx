@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate, useLocation } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -17,6 +17,7 @@ import {
 import { useOrderDetail } from './orders/useOrderDetail';
 import { OrderTimeline } from './orders/OrderTimeline';
 import { OrderPickupPass } from './orders/OrderPickupPass';
+import { OrderReviewModal } from '../../components/feedback/OrderReviewModal';
 import { OrderDetailSkeleton } from './orders/OrdersListSkeleton';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
@@ -149,6 +150,21 @@ export const OrderDetailPage: React.FC = () => {
     );
   }
 
+  const [showReviewModal, setShowReviewModal] = useState(false);
+
+  const isCompletedOrder = order?.status === 'COMPLETED' || order?.status === 'COLLECTED';
+  useEffect(() => {
+    if (
+      order &&
+      isCompletedOrder &&
+      !order.reviewSubmitted &&
+      !order.reviewSkipped &&
+      !localStorage.getItem(`queueless_review_handled_${order.id}`)
+    ) {
+      setShowReviewModal(true);
+    }
+  }, [order, isCompletedOrder]);
+
   const meta = getOrderStatusMeta(order.status);
   const canCancel = order.status === 'PENDING' || order.status === 'CONFIRMED';
   const canReorder =
@@ -175,6 +191,21 @@ export const OrderDetailPage: React.FC = () => {
         <OrderPickupPass
           order={order}
           onClose={() => setShowQRModal(false)}
+        />
+      )}
+
+      {showReviewModal && (
+        <OrderReviewModal
+          order={order}
+          onClose={() => setShowReviewModal(false)}
+          onSubmitted={() => {
+            setShowReviewModal(false);
+            void refetch();
+          }}
+          onSkipped={() => {
+            setShowReviewModal(false);
+            void refetch();
+          }}
         />
       )}
 

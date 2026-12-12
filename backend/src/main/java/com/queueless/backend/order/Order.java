@@ -100,6 +100,17 @@ public class Order {
     @Builder.Default
     private boolean hiddenForCustomer = false;
 
+    @Column(name = "review_submitted", nullable = false, columnDefinition = "BOOLEAN DEFAULT FALSE")
+    @Builder.Default
+    private boolean reviewSubmitted = false;
+
+    @Column(name = "review_skipped", nullable = false, columnDefinition = "BOOLEAN DEFAULT FALSE")
+    @Builder.Default
+    private boolean reviewSkipped = false;
+
+    @Column(name = "review_rating")
+    private Integer reviewRating;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "customer_brokerage_status")
     @Builder.Default
