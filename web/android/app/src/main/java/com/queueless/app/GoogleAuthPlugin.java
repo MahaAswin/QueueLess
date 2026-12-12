@@ -18,7 +18,6 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
-import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingException;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 
@@ -72,7 +71,7 @@ public class GoogleAuthPlugin extends Plugin {
                                         JSObject ret = new JSObject();
                                         ret.put("idToken", idToken);
                                         call.resolve(ret);
-                                    } catch (GoogleIdTokenParsingException ex) {
+                                    } catch (RuntimeException ex) {
                                         call.reject("Failed to parse Google ID token.", "PARSE_ERROR");
                                     }
                                 } else {
