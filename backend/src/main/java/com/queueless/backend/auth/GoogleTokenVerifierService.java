@@ -19,15 +19,11 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.HexFormat;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 
 @Slf4j
 @Service
@@ -54,7 +50,6 @@ public class GoogleTokenVerifierService {
             .connectTimeout(Duration.ofSeconds(10))
             .build();
 
-    private final Map<String, Instant> replayCache = new ConcurrentHashMap<>();
     private GoogleIdTokenVerifier verifier;
     private List<String> allowedAudiences = List.of();
 
@@ -141,8 +136,6 @@ public class GoogleTokenVerifierService {
             throw new InvalidTokenException("Your Google account email must be verified before signing in.");
         }
 
-        enforceNoReplay(rawIdToken, expSeconds);
-
         Object nameObj = payload.get("name");
         String fullName = nameObj != null && !nameObj.toString().isBlank()
                 ? nameObj.toString().trim()
@@ -197,27 +190,6 @@ public class GoogleTokenVerifierService {
         } catch (Exception ex) {
             log.error("Failed exchanging Google authorization code", ex);
             throw new InvalidTokenException("Unable to verify Google authorization code.");
-        }
-    }
-
-    private void enforceNoReplay(String rawIdToken, long expSeconds) {
-        Instant now = Instant.now();
-        if (replayCache.size() > 5000) {
-            replayCache.entrySet().removeIf(entry -> entry.getValue().isBefore(now));
-        }
-        String tokenHash = sha256(rawIdToken);
-        Instant previous = replayCache.putIfAbsent(tokenHash, Instant.ofEpochSecond(expSeconds).plusSeconds(60));
-        if (previous != null && previous.isAfter(now)) {
-            throw new InvalidTokenException("Google sign-in token was already used. Please sign in again.");
-        }
-    }
-
-    private static String sha256(String value) {
-        try {
-            MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            return HexFormat.of().formatHex(digest.digest(value.getBytes(StandardCharsets.UTF_8)));
-        } catch (Exception ex) {
-            return Integer.toHexString(value.hashCode());
         }
     }
 
