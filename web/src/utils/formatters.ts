@@ -126,6 +126,95 @@ export interface OrderStatusMeta {
   stepIndex: number; // 0 to 4 in standard lifecycle
 }
 
+export interface OrderRowTheme {
+  bg: string;
+  leftBorder: string;
+  accentText: string;
+  pillBg: string;
+  pillText: string;
+  shortLabel: string;
+}
+
+export const getOrderRowTheme = (status: string): OrderRowTheme => {
+  switch (status) {
+    case 'PENDING':
+      return {
+        bg: '#FFFBEB',
+        leftBorder: '#F59E0B',
+        accentText: '#B45309',
+        pillBg: '#FEF3C7',
+        pillText: '#92400E',
+        shortLabel: 'New Order',
+      };
+    case 'AWAITING_BROKERAGE':
+      return {
+        bg: '#FFF7ED',
+        leftBorder: '#EA580C',
+        accentText: '#C2410C',
+        pillBg: '#FFEDD5',
+        pillText: '#9A3412',
+        shortLabel: 'Awaiting Fee',
+      };
+    case 'CONFIRMED':
+    case 'ACCEPTED':
+      return {
+        bg: '#EFF6FF',
+        leftBorder: '#2563EB',
+        accentText: '#1D4ED8',
+        pillBg: '#DBEAFE',
+        pillText: '#1E40AF',
+        shortLabel: 'Confirmed',
+      };
+    case 'PREPARING':
+      return {
+        bg: '#EEF2FF',
+        leftBorder: '#4F46E5',
+        accentText: '#4338CA',
+        pillBg: '#E0E7FF',
+        pillText: '#3730A3',
+        shortLabel: 'Preparing',
+      };
+    case 'READY_FOR_PICKUP':
+      return {
+        bg: '#ECFDF5',
+        leftBorder: '#10B981',
+        accentText: '#047857',
+        pillBg: '#D1FAE5',
+        pillText: '#065F46',
+        shortLabel: 'Ready',
+      };
+    case 'COLLECTED':
+    case 'COMPLETED':
+      return {
+        bg: '#F0FDF4',
+        leftBorder: '#16A34A',
+        accentText: '#15803D',
+        pillBg: '#DCFCE7',
+        pillText: '#166534',
+        shortLabel: 'Completed',
+      };
+    case 'CANCELLED':
+    case 'REJECTED':
+      return {
+        bg: '#FEF2F2',
+        leftBorder: '#EF4444',
+        accentText: '#B91C1C',
+        pillBg: '#FEE2E2',
+        pillText: '#991B1B',
+        shortLabel: status === 'REJECTED' ? 'Rejected' : 'Cancelled',
+      };
+    default:
+      return {
+        bg: '#F8FAFC',
+        leftBorder: '#94A3B8',
+        accentText: '#475569',
+        pillBg: '#F1F5F9',
+        pillText: '#334155',
+        shortLabel: status,
+      };
+  }
+};
+
 /**
  * Centralized mapping for Order Status metadata
  */

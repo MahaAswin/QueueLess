@@ -43,8 +43,8 @@ export const ShopNotificationsPage: React.FC = () => {
   const filterTabs: { key: NotificationFilter; label: string }[] = [
     { key: 'ALL', label: `All (${rawCount})` },
     { key: 'UNREAD', label: `Unread (${unreadCount})` },
-    { key: 'ORDER', label: 'Order Updates' },
-    { key: 'SLOT', label: 'Pickup Slots' },
+    { key: 'ORDERS', label: 'Order Updates' },
+    { key: 'SLOTS', label: 'Pickup Slots' },
   ];
 
   return (
@@ -171,7 +171,7 @@ export const ShopNotificationsPage: React.FC = () => {
         <EmptyState
           icon={<Bell size={34} />}
           title="No shop notifications"
-          description="Incoming orders, brokerage payments, and pickup slot requests will show up here."
+          message="Incoming orders, brokerage payments, and pickup slot requests will show up here."
         />
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -205,12 +205,12 @@ export const ShopNotificationsPage: React.FC = () => {
                     {formatRelativeTime(n.createdAt)}
                   </span>
 
-                  {n.referenceOrderId && (
+                  {n.relatedOrderId && (
                     <button
                       type="button"
                       onClick={() => {
                         if (!n.read) markAsRead(n.id);
-                        navigate(`/shop-owner/orders/${n.referenceOrderId}`);
+                        navigate(`/shop-owner/orders/${n.relatedOrderId}`);
                       }}
                       style={{
                         display: 'inline-flex',

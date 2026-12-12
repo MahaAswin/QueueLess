@@ -12,8 +12,8 @@ export const ShopGrid: React.FC<ShopGridProps> = ({ shops }) => {
       id="shops-grid-container"
       style={{
         display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))',
-        gap: 24,
+        gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 300px), 1fr))',
+        gap: 20,
       }}
     >
       {shops.map((shop) => (

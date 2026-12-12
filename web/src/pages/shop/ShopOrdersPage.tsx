@@ -12,6 +12,7 @@ import {
   formatTimeLabel,
   formatDateShort,
   getOrderStatusMeta,
+  getOrderRowTheme,
 } from '../../utils/formatters';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
@@ -155,6 +156,7 @@ export const ShopOrdersPage: React.FC = () => {
             <tbody>
               {orders.map((order) => {
                 const meta = getOrderStatusMeta(order.status);
+                const rowTheme = getOrderRowTheme(order.status);
                 const isProcessing = actionLoadingId === order.id;
 
                 const slotDate = order.pickupSlot?.finalPickupDate || order.pickupSlot?.pickupDate;
@@ -169,19 +171,32 @@ export const ShopOrdersPage: React.FC = () => {
                   <tr
                     key={order.id}
                     onClick={() => navigate(`/shop-owner/orders/${order.id}`)}
-                    style={{ cursor: 'pointer' }}
+                    style={{ cursor: 'pointer', backgroundColor: rowTheme.bg }}
                   >
-                    <td>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <td style={{ borderLeft: `4px solid ${rowTheme.leftBorder}` }}>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'flex-start' }}>
                         <span
                           style={{
                             fontFamily: 'var(--mono)',
                             fontWeight: 800,
                             fontSize: 13.5,
-                            color: 'var(--color-primary-deep)',
+                            color: rowTheme.accentText,
                           }}
                         >
                           {formatOrderId(order.id)}
+                        </span>
+                        <span
+                          style={{
+                            fontSize: 10.5,
+                            fontWeight: 700,
+                            padding: '2px 7px',
+                            borderRadius: '9999px',
+                            backgroundColor: rowTheme.pillBg,
+                            color: rowTheme.pillText,
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          {rowTheme.shortLabel}
                         </span>
                       </div>
                     </td>
@@ -236,7 +251,7 @@ export const ShopOrdersPage: React.FC = () => {
                                 : order.pickupSlot.status === 'COUNTER_PROPOSED'
                                   ? 'info'
                                   : order.pickupSlot.status === 'REJECTED'
-                                    ? 'danger'
+                                    ? 'error'
                                     : 'warning'
                             }
                           >

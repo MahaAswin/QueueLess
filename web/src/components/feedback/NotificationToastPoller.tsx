@@ -33,7 +33,7 @@ export const NotificationToastPoller: React.FC<NotificationToastPollerProps> = (
           return;
         }
 
-        const freshUnread = items.filter((n) => !n.isRead && !seenIdsRef.current.has(n.id));
+        const freshUnread = items.filter((n) => !n.read && !seenIdsRef.current.has(n.id));
         if (freshUnread.length > 0) {
           freshUnread.forEach((n) => seenIdsRef.current.add(n.id));
           setToasts((prev) => [...freshUnread.slice(0, 3), ...prev].slice(0, 3));
@@ -76,11 +76,11 @@ export const NotificationToastPoller: React.FC<NotificationToastPollerProps> = (
     notificationService.markAsRead(item.id).catch(() => {});
     window.dispatchEvent(new Event('queueless:notifications-updated'));
 
-    if (item.referenceOrderId) {
+    if (item.relatedOrderId) {
       navigate(
         role === 'CUSTOMER'
-          ? `/customer/orders/${item.referenceOrderId}`
-          : `/shop-owner/orders/${item.referenceOrderId}`
+          ? `/customer/orders/${item.relatedOrderId}`
+          : `/shop-owner/orders/${item.relatedOrderId}`
       );
     } else if (role === 'CUSTOMER') {
       navigate('/customer/profile/notifications');

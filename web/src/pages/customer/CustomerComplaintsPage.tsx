@@ -197,12 +197,12 @@ export const CustomerComplaintsPage: React.FC = () => {
                       <span style={{ fontWeight: 800, fontSize: 15, color: 'var(--color-text-main)' }}>
                         {COMPLAINT_TYPE_LABELS[c.type] || c.type}
                       </span>
-                      <Badge variant={statusMeta.variant === 'error' ? 'danger' : statusMeta.variant}>
+                      <Badge variant={statusMeta.variant}>
                         {statusMeta.label}
                       </Badge>
                     </div>
                     <div style={{ fontSize: 12.5, color: 'var(--color-text-muted)', marginTop: 4 }}>
-                      Order {formatOrderId(c.orderId)} {c.shopName ? `• ${c.shopName}` : ''} •{' '}
+                      Order {formatOrderId(c.orderId)} {c.reportedShopName ? `• ${c.reportedShopName}` : ''} •{' '}
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                         <Clock size={12} /> {formatDateLong(c.createdAt)}
                       </span>

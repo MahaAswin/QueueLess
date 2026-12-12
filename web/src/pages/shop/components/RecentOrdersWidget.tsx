@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Check, X, ChefHat, CheckCircle2, KeyRound, ArrowRight } from 'lucide-react';
 import type { Order } from '../../../types/order.types';
-import { formatCurrency, formatOrderId, formatTimeLabel, getOrderStatusMeta } from '../../../utils/formatters';
+import { formatCurrency, formatOrderId, formatTimeLabel, getOrderStatusMeta, getOrderRowTheme } from '../../../utils/formatters';
 import { Badge } from '../../../components/ui/Badge';
 import { Button } from '../../../components/ui/Button';
 
@@ -107,6 +107,7 @@ export const RecentOrdersWidget: React.FC<RecentOrdersWidgetProps> = ({
             <tbody>
               {orders.map((order) => {
                 const statusMeta = getOrderStatusMeta(order.status);
+                const rowTheme = getOrderRowTheme(order.status);
                 const isProcessing = actionLoadingId === order.id;
 
                 const pickupTimeText = order.pickupSlot?.requestedStartTime
@@ -116,18 +117,33 @@ export const RecentOrdersWidget: React.FC<RecentOrdersWidgetProps> = ({
                   : 'Standard Pickup';
 
                 return (
-                  <tr key={order.id}>
-                    <td>
-                      <span
-                        style={{
-                          fontFamily: 'var(--mono)',
-                          fontWeight: 700,
-                          fontSize: 13,
-                          color: 'var(--color-primary-deep)',
-                        }}
-                      >
-                        {formatOrderId(order.id)}
-                      </span>
+                  <tr key={order.id} style={{ backgroundColor: rowTheme.bg }}>
+                    <td style={{ borderLeft: `4px solid ${rowTheme.leftBorder}` }}>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'flex-start' }}>
+                        <span
+                          style={{
+                            fontFamily: 'var(--mono)',
+                            fontWeight: 800,
+                            fontSize: 13,
+                            color: rowTheme.accentText,
+                          }}
+                        >
+                          {formatOrderId(order.id)}
+                        </span>
+                        <span
+                          style={{
+                            fontSize: 10.5,
+                            fontWeight: 700,
+                            padding: '2px 7px',
+                            borderRadius: '9999px',
+                            backgroundColor: rowTheme.pillBg,
+                            color: rowTheme.pillText,
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          {rowTheme.shortLabel}
+                        </span>
+                      </div>
                     </td>
                     <td>
                       <div style={{ fontWeight: 600, fontSize: 14 }}>

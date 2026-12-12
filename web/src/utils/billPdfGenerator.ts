@@ -1,4 +1,4 @@
-import type { PickupVerifyResponse } from '../types/pickup.types';
+import type { ShopVerifiedPickupResponse } from '../types/otp.types';
 import { formatOrderId, formatTimeLabel } from './formatters';
 
 function escapePdfText(input: string): string {
@@ -24,7 +24,7 @@ function truncateText(text: string, maxLen: number): string {
 /**
  * Generates a standards-compliant PDF 1.4 binary Blob for a verified pickup bill.
  */
-export function generateOrderBillPdfBlob(order: PickupVerifyResponse): Blob {
+export function generateOrderBillPdfBlob(order: ShopVerifiedPickupResponse): Blob {
   const pageWidth = 595; // A4 width in pt
   const pageHeight = 842; // A4 height in pt
   const marginX = 48;
@@ -176,7 +176,7 @@ export function generateOrderBillPdfBlob(order: PickupVerifyResponse): Blob {
  * Opens the generated PDF bill in a new tab/window for immediate printing,
  * and falls back to downloading if popups are blocked.
  */
-export function printOrderBillPdf(order: PickupVerifyResponse): void {
+export function printOrderBillPdf(order: ShopVerifiedPickupResponse): void {
   const blob = generateOrderBillPdfBlob(order);
   const url = URL.createObjectURL(blob);
   const printWindow = window.open(url, '_blank', 'noopener,noreferrer');
@@ -202,7 +202,7 @@ export function printOrderBillPdf(order: PickupVerifyResponse): void {
  * Downloads the generated bill as a .pdf file.
  */
 export function downloadOrderBillPdf(
-  order: PickupVerifyResponse,
+  order: ShopVerifiedPickupResponse,
   existingBlob?: Blob,
   existingUrl?: string
 ): void {

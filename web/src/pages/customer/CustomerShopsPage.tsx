@@ -576,16 +576,17 @@ export const CustomerShopsPage: React.FC = () => {
           </div>
 
           {/* Desktop Responsive Split Layout: Map + Nearby Shops */}
+          <style>{`@media (max-width: 768px) { .nearby-map-sticky { position: static !important; } }`}</style>
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))',
-              gap: 24,
+              gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))',
+              gap: 20,
               alignItems: 'start',
             }}
           >
             {/* Interactive Leaflet Map */}
-            <div style={{ position: 'sticky', top: 90 }}>
+            <div className="nearby-map-sticky" style={{ position: 'sticky', top: 90, minWidth: 0 }}>
               <Suspense
                 fallback={
                   <div

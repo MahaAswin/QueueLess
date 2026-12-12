@@ -539,11 +539,11 @@ export const ShopDetailsPage: React.FC = () => {
                 <Badge variant="neutral" icon={categoryInfo.icon}>
                   {categoryInfo.label}
                 </Badge>
-                <Badge variant={isShopActive ? 'success' : shop.status === 'SUSPENDED' ? 'danger' : 'warning'}>
+                <Badge variant={isShopActive ? 'success' : shop.status === 'SUSPENDED' ? 'error' : 'warning'}>
                   {isShopActive ? 'Express Pickup Open' : shop.status === 'SUSPENDED' ? 'Suspended' : shop.status}
                 </Badge>
                 {(shop.suspensionCount ?? 0) > 0 && (
-                  <Badge variant="danger">
+                  <Badge variant="error">
                     {shop.suspensionCount} Prior Suspension{shop.suspensionCount === 1 ? '' : 's'}
                   </Badge>
                 )}

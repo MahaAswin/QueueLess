@@ -80,28 +80,60 @@ export const FeaturedOrderJourney: React.FC<FeaturedOrderJourneyProps> = ({
   ];
 
   return (
-    <div
-      style={{
-        display: 'grid',
-        gridTemplateColumns: 'minmax(0, 1.6fr) minmax(0, 1fr)',
-        gap: 16,
-        marginTop: 8,
-      }}
-      className="featured-journey-grid"
-    >
-      {/* 1. LEFT PANEL: Your Order Journey Horizontal Tracker */}
+    <>
+      <style>{`
+        @media (max-width: 900px) {
+          .featured-journey-grid {
+            grid-template-columns: 1fr !important;
+          }
+        }
+        @media (max-width: 520px) {
+          .featured-journey-right {
+            grid-template-columns: 1fr !important;
+          }
+          .featured-journey-card {
+            padding: 18px 14px !important;
+          }
+          .featured-journey-steps {
+            padding: 0 2px !important;
+            gap: 4px !important;
+          }
+          .featured-journey-step {
+            min-width: 0 !important;
+            flex: 1 1 0 !important;
+          }
+          .featured-journey-step-title {
+            font-size: 11px !important;
+          }
+          .featured-journey-step-time {
+            font-size: 10px !important;
+          }
+        }
+      `}</style>
       <div
         style={{
-          backgroundColor: '#FFFFFF',
-          border: '1px solid #E2E8F0',
-          borderRadius: '20px',
-          padding: '22px 26px',
-          boxShadow: '0 2px 8px rgba(15, 23, 42, 0.03)',
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'space-between',
+          display: 'grid',
+          gridTemplateColumns: 'minmax(0, 1.6fr) minmax(0, 1fr)',
+          gap: 16,
+          marginTop: 8,
         }}
+        className="featured-journey-grid"
       >
+        {/* 1. LEFT PANEL: Your Order Journey Horizontal Tracker */}
+        <div
+          className="featured-journey-card"
+          style={{
+            backgroundColor: '#FFFFFF',
+            border: '1px solid #E2E8F0',
+            borderRadius: '20px',
+            padding: '22px 26px',
+            boxShadow: '0 2px 8px rgba(15, 23, 42, 0.03)',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'space-between',
+            overflow: 'hidden',
+          }}
+        >
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 2 }}>
             <TrendingUp size={18} color="#0F8A5F" />
@@ -124,6 +156,7 @@ export const FeaturedOrderJourney: React.FC<FeaturedOrderJourneyProps> = ({
 
         {/* 4-Step Horizontal Progress Tracker */}
         <div
+          className="featured-journey-steps"
           style={{
             display: 'flex',
             alignItems: 'flex-start',
@@ -161,6 +194,7 @@ export const FeaturedOrderJourney: React.FC<FeaturedOrderJourneyProps> = ({
             return (
               <div
                 key={st.step}
+                className="featured-journey-step"
                 style={{
                   display: 'flex',
                   flexDirection: 'column',
@@ -193,6 +227,7 @@ export const FeaturedOrderJourney: React.FC<FeaturedOrderJourneyProps> = ({
 
                 {/* Title */}
                 <div
+                  className="featured-journey-step-title"
                   style={{
                     fontSize: 12,
                     fontWeight: isCompletedOrActive ? 800 : 600,
@@ -205,6 +240,7 @@ export const FeaturedOrderJourney: React.FC<FeaturedOrderJourneyProps> = ({
 
                 {/* Time */}
                 <div
+                  className="featured-journey-step-time"
                   style={{
                     fontSize: 11,
                     color: isCompletedOrActive ? '#0F8A5F' : '#94A3B8',
@@ -222,6 +258,7 @@ export const FeaturedOrderJourney: React.FC<FeaturedOrderJourneyProps> = ({
 
       {/* 2. RIGHT PANEL: Estimated Time & Express Pickup Box */}
       <div
+        className="featured-journey-right"
         style={{
           display: 'grid',
           gridTemplateColumns: 'minmax(0, 1.2fr) minmax(0, 1fr)',
@@ -341,5 +378,6 @@ export const FeaturedOrderJourney: React.FC<FeaturedOrderJourneyProps> = ({
         </div>
       </div>
     </div>
+    </>
   );
 };
