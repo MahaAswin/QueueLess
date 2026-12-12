@@ -100,7 +100,7 @@ export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
         }
         inFlightRef.current = true;
         setLoading(true);
-        (async () => {
+        void (async () => {
           try {
             await latestPropsRef.current.onTokenReceived({
               idToken: res.credential,
