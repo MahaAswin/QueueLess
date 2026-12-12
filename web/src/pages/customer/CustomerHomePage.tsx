@@ -12,7 +12,7 @@ import {
   CheckCircle2,
   PackageCheck,
   RefreshCw,
-  QrCode,
+  KeyRound,
   AlertTriangle,
   Phone,
   Leaf,
@@ -478,13 +478,13 @@ export const CustomerHomePage: React.FC = () => {
                   justifyContent: 'center',
                 }}
               >
-                <QrCode size={17} />
+                <KeyRound size={17} />
               </div>
               <div>
                 <div style={{ fontSize: 12.5, fontWeight: 800, color: 'var(--color-text)', lineHeight: 1.2 }}>
-                  Express QR Pass
+                  Express OTP Pass
                 </div>
-                <div style={{ fontSize: 11, color: 'var(--color-text-muted)' }}>Scan & collect</div>
+                <div style={{ fontSize: 11, color: 'var(--color-text-muted)' }}>Verify &amp; collect</div>
               </div>
             </div>
           </div>
@@ -560,7 +560,7 @@ export const CustomerHomePage: React.FC = () => {
             </span>
           </div>
 
-          {/* Floating QR Micro-Badge */}
+          {/* Floating OTP Micro-Badge */}
           <div
             className="hero-floating-qr"
             style={{
@@ -578,10 +578,10 @@ export const CustomerHomePage: React.FC = () => {
               gap: 8,
             }}
           >
-            <QrCode size={20} color="var(--color-primary)" />
+            <KeyRound size={20} color="var(--color-primary)" />
             <div style={{ display: 'flex', flexDirection: 'column' }}>
               <span style={{ fontSize: 11, fontWeight: 800, color: 'var(--color-text)', lineHeight: 1.1 }}>
-                Scan Collect
+                OTP Collect
               </span>
               <span style={{ fontSize: 10, color: 'var(--color-accent)', fontWeight: 700 }}>Go! ⚡</span>
             </div>
@@ -692,7 +692,7 @@ export const CustomerHomePage: React.FC = () => {
                 color: '#059669',
               }}
             >
-              <QrCode size={18} />
+              <KeyRound size={18} />
             </div>
             <span style={{ fontSize: 11, fontWeight: 800, color: '#0F172A', lineHeight: 1.2 }}>
               Walk In &<br />Collect
@@ -1426,7 +1426,7 @@ export const CustomerHomePage: React.FC = () => {
                     transition: 'all 0.2s ease',
                   }}
                 >
-                  <QrCode size={18} />
+                  <KeyRound size={18} />
                   <span>View Pickup Pass</span>
                   <ArrowRight size={15} />
                 </button>
@@ -1582,6 +1582,7 @@ export const CustomerHomePage: React.FC = () => {
             display: 'flex',
             gap: 8,
             overflowX: 'auto',
+            WebkitOverflowScrolling: 'touch',
             paddingBottom: 8,
             marginBottom: 20,
             scrollbarWidth: 'none',
@@ -1719,6 +1720,9 @@ export const CustomerHomePage: React.FC = () => {
                   flexDirection: 'column',
                   justifyContent: 'space-between',
                   height: '100%',
+                  minWidth: 0,
+                  width: '100%',
+                  maxWidth: '100%',
                   borderRadius: 'var(--radius-lg)',
                 }}
               >
@@ -1788,9 +1792,9 @@ export const CustomerHomePage: React.FC = () => {
                       marginBottom: 16,
                     }}
                   >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                      <MapPin size={14} color="var(--color-primary)" />
-                      <span style={{ whiteSpace: 'nowrap', textOverflow: 'ellipsis', overflow: 'hidden' }}>
+                    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 6, minWidth: 0 }}>
+                      <MapPin size={14} color="var(--color-primary)" style={{ flexShrink: 0, marginTop: 2 }} />
+                      <span style={{ overflowWrap: 'anywhere', wordBreak: 'break-word', lineHeight: 1.4 }}>
                         {shop.address}, {shop.city}
                       </span>
                     </div>
@@ -1810,6 +1814,8 @@ export const CustomerHomePage: React.FC = () => {
                       display: 'flex',
                       justifyContent: 'space-between',
                       alignItems: 'center',
+                      flexWrap: 'wrap',
+                      gap: 10,
                     }}
                   >
                     <span

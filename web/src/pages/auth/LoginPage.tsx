@@ -6,6 +6,7 @@ import { useAuth } from '../../context/AuthContext';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { getRoleHomeRoute, isRouteAllowedForRole } from '../../utils/auth';
+import { logGoogleAuthStage } from '../../utils/googleAuthDiagnostics';
 import { getApiErrorMessage } from '../../utils/errors';
 import { AuthErrorModal, type AuthErrorCategory } from '../../components/auth/AuthErrorModal';
 import { EmailOtpVerification } from '../../components/auth/EmailOtpVerification';
@@ -132,6 +133,7 @@ export const LoginPage: React.FC = () => {
         : roleHome;
 
       navigate(targetPath, { replace: true });
+      logGoogleAuthStage('NAVIGATION_COMPLETED', { targetPath });
     }
   };
 

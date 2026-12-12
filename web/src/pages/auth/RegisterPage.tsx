@@ -9,6 +9,7 @@ import { PhoneInput, COUNTRIES, type CountryOption } from '../../components/ui/P
 import { GoogleSignInButton } from '../../components/auth/GoogleSignInButton';
 import { getApiErrorMessage } from '../../utils/errors';
 import { getRoleHomeRoute } from '../../utils/auth';
+import { logGoogleAuthStage } from '../../utils/googleAuthDiagnostics';
 import type { GoogleAuthPayload } from '../../types/auth.types';
 
 export const RegisterPage: React.FC = () => {
@@ -126,11 +127,14 @@ export const RegisterPage: React.FC = () => {
             message: response.message || 'Please enter the 6-digit verification code sent to your email.',
           },
         });
+        logGoogleAuthStage('NAVIGATION_COMPLETED', { targetPath: '/login', authStatus: response.status });
         return;
       }
 
       if (response.user) {
-        navigate(getRoleHomeRoute(response.user.role), { replace: true });
+        const targetPath = getRoleHomeRoute(response.user.role);
+        navigate(targetPath, { replace: true });
+        logGoogleAuthStage('NAVIGATION_COMPLETED', { targetPath, authStatus: response.status });
       }
     } catch (err: unknown) {
       setErrorMsg(getApiErrorMessage(err, 'Google sign-up failed. Please try again.'));

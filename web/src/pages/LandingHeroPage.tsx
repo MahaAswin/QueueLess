@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Clock,
-  QrCode,
+  KeyRound,
   ShieldCheck,
   ArrowRight,
   Zap,
@@ -334,7 +334,7 @@ export const LandingHeroPage: React.FC = () => {
             }}
           >
             Pre-order groceries, meals, and daily essentials from trusted neighborhood shops.
-            Walk in and pick up instantly using reserved 15-minute express windows and smart QR counter tokens.
+            Walk in and pick up instantly using reserved 15-minute express windows and smart OTP counter verification.
           </p>
 
           {/* Hero CTAs */}
@@ -467,14 +467,14 @@ export const LandingHeroPage: React.FC = () => {
                   flexShrink: 0,
                 }}
               >
-                <QrCode size={24} />
+                <KeyRound size={24} />
               </div>
               <div>
                 <h4 style={{ fontSize: 16, fontWeight: 800, color: 'var(--color-primary)', marginBottom: 2 }}>
-                  QR Verification
+                  OTP Verification
                 </h4>
                 <p style={{ fontSize: 13, color: 'var(--color-text-muted)', margin: 0 }}>
-                  Scan & collect at express counter
+                  Verify &amp; collect at express counter
                 </p>
               </div>
             </div>
@@ -666,10 +666,10 @@ export const LandingHeroPage: React.FC = () => {
                   3
                 </div>
                 <h3 style={{ fontSize: 20, fontWeight: 800, color: 'var(--color-primary)' }}>
-                  Show QR & Walk Out
+                  Verify OTP &amp; Walk Out
                 </h3>
                 <p style={{ fontSize: 14.5, color: 'var(--color-text-muted)', lineHeight: 1.6, margin: 0 }}>
-                  Arrive at the express counter, display your digital QR or 4-digit OTP, grab your package, and you’re set!
+                  Arrive at the express counter, share your 6-digit pickup OTP, grab your package, and you’re set!
                 </p>
               </div>
             </div>
@@ -796,7 +796,7 @@ export const LandingHeroPage: React.FC = () => {
                 </li>
                 <li style={{ display: 'flex', alignItems: 'flex-start', gap: 10, fontSize: 14.5, color: 'var(--color-text-muted)' }}>
                   <CheckCircle2 size={18} color="var(--color-accent)" style={{ flexShrink: 0, marginTop: 2 }} />
-                  <span>Quick QR scan to instantly mark pickups verified.</span>
+                  <span>Quick 6-digit OTP verification to instantly mark pickups complete.</span>
                 </li>
                 <li style={{ display: 'flex', alignItems: 'flex-start', gap: 10, fontSize: 14.5, color: 'var(--color-text-muted)' }}>
                   <CheckCircle2 size={18} color="var(--color-accent)" style={{ flexShrink: 0, marginTop: 2 }} />

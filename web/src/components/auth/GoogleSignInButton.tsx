@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import type { Role } from '../../types/auth.types';
+import { logGoogleAuthStage, startGoogleAuthTrace } from '../../utils/googleAuthDiagnostics';
 
 interface GoogleCredentialResponse {
   credential?: string;
@@ -94,10 +95,13 @@ export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
 
       activeGsiCallback = (res: GoogleCredentialResponse) => {
         if (inFlightRef.current || latestPropsRef.current.disabled) return;
+        startGoogleAuthTrace('web', mode);
+        logGoogleAuthStage('GOOGLE_CALLBACK_RECEIVED', { hasCredential: Boolean(res.credential) });
         if (!res.credential) {
           latestPropsRef.current.onError('Google sign-in was cancelled or returned no credential.');
           return;
         }
+        logGoogleAuthStage('ID_TOKEN_RECEIVED', { tokenLength: res.credential.length });
         inFlightRef.current = true;
         setLoading(true);
         void (async () => {
@@ -162,14 +166,18 @@ export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
       return;
     }
 
+    startGoogleAuthTrace('android-native', mode);
     inFlightRef.current = true;
     setLoading(true);
     try {
+      logGoogleAuthStage('GOOGLE_AUTH_OPENED');
       const result = await GoogleAuthNative.signIn({ serverClientId: webClientId });
+      logGoogleAuthStage('GOOGLE_CALLBACK_RECEIVED', { hasToken: Boolean(result?.idToken) });
       if (!result?.idToken) {
         onError('Google sign-in did not return an ID token.');
         return;
       }
+      logGoogleAuthStage('ID_TOKEN_RECEIVED', { tokenLength: result.idToken.length });
       await latestPropsRef.current.onTokenReceived({
         idToken: result.idToken,
         role: latestPropsRef.current.role,
@@ -178,6 +186,7 @@ export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
       });
     } catch (err: unknown) {
       const errObj = err as { code?: string; message?: string } | undefined;
+      logGoogleAuthStage('GOOGLE_CALLBACK_RECEIVED', { status: 'ERROR', errorCode: errObj?.code || 'UNKNOWN' });
       if (errObj?.code === 'CANCELLED') {
         onError('Google sign-in was cancelled.');
       } else {

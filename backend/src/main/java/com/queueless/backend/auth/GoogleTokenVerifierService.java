@@ -97,12 +97,16 @@ public class GoogleTokenVerifierService {
             throw new IllegalStateException("Google OAuth is not configured on the server.");
         }
 
+        long verifyStartNs = System.nanoTime();
         GoogleIdToken googleIdToken;
         try {
             googleIdToken = verifier.verify(rawIdToken);
         } catch (Exception ex) {
             log.warn("Google ID token verification error: {}", ex.getMessage());
             throw new InvalidTokenException("Invalid or malformed Google ID token.");
+        } finally {
+            long verifyDurationMs = (System.nanoTime() - verifyStartNs) / 1_000_000L;
+            log.info("[GOOGLE_AUTH_TIMING] stage=GOOGLE_TOKEN_VERIFY durationMs={}", verifyDurationMs);
         }
 
         if (googleIdToken == null) {

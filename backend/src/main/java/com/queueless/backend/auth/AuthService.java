@@ -453,7 +453,10 @@ public class AuthService {
 
     @Transactional
     public AuthResponse authenticateWithGoogle(GoogleAuthRequest request, String ipAddress, String userAgent) {
+        long authStartNs = System.nanoTime();
         GoogleTokenVerifierService.VerifiedGoogleUser verified = googleTokenVerifierService.verifyRequest(request);
+        long tokenVerifyMs = (System.nanoTime() - authStartNs) / 1_000_000L;
+        log.info("[GOOGLE_AUTH_TIMING] stage=BACKEND_GOOGLE_VERIFIED durationMs={}", tokenVerifyMs);
 
         User user = userRepository.findByGoogleSub(verified.sub()).orElse(null);
         boolean isNewUser = false;
@@ -561,7 +564,11 @@ public class AuthService {
                     ? EmailOtpPurpose.SHOP_OWNER_LOGIN
                     : EmailOtpPurpose.CUSTOMER_LOGIN;
 
+            long otpStartNs = System.nanoTime();
             int cooldown = emailOtpService.generateAndSendOtp(user.getEmail(), purpose);
+            long otpDurationMs = (System.nanoTime() - otpStartNs) / 1_000_000L;
+            long totalMs = (System.nanoTime() - authStartNs) / 1_000_000L;
+            log.info("[GOOGLE_AUTH_TIMING] stage=EMAIL_OTP_SENT otpDurationMs={} totalDurationMs={}", otpDurationMs, totalMs);
             String message = isNewUser
                     ? "Google account connected. Please verify your email address with the 6-digit OTP sent to you."
                     : (user.getEmailVerifiedAt() == null)
@@ -618,6 +625,9 @@ public class AuthService {
         refreshTokenRepository.revokeAllUserTokens(user);
         String accessToken = jwtService.generateAccessToken(user);
         RefreshToken refreshToken = createRefreshToken(user);
+
+        long totalMs = (System.nanoTime() - authStartNs) / 1_000_000L;
+        log.info("[GOOGLE_AUTH_TIMING] stage=BACKEND_AUTH_SUCCESS totalDurationMs={} role={}", totalMs, user.getRole());
 
         return AuthResponse.builder()
                 .status("SUCCESS")

@@ -1,4 +1,7 @@
+import axios from 'axios';
 import { apiClient } from '../api/axiosClient';
+import { getApiBaseUrl } from '../api/config';
+import { logGoogleAuthStage } from '../utils/googleAuthDiagnostics';
 import type {
   AuthResponse,
   LoginPayload,
@@ -59,15 +62,35 @@ export const authService = {
   },
 
   async googleAuth(payload: GoogleAuthPayload): Promise<AuthResponse> {
-    const response = await apiClient.post<AuthResponse>('/api/auth/google', payload);
-    const data = response.data;
-    if (data.accessToken) {
-      tokenStorage.setTokens(data.accessToken, data.refreshToken);
-      if (data.user) {
-        tokenStorage.setUser(data.user);
+    const effectiveBaseUrl = getApiBaseUrl() || '(relative-origin)';
+    logGoogleAuthStage('BACKEND_REQUEST_STARTED', {
+      backendUrl: effectiveBaseUrl,
+      endpoint: '/api/auth/google',
+    });
+    try {
+      const response = await apiClient.post<AuthResponse>('/api/auth/google', payload);
+      const data = response.data;
+      logGoogleAuthStage('BACKEND_RESPONSE_RECEIVED', {
+        httpStatus: response.status,
+        authStatus: data.status,
+      });
+      if (data.accessToken) {
+        tokenStorage.setTokens(data.accessToken, data.refreshToken);
+        if (data.user) {
+          tokenStorage.setUser(data.user);
+        }
+        logGoogleAuthStage('JWT_STORED', { authStatus: data.status });
       }
+      return data;
+    } catch (err: unknown) {
+      const httpStatus = axios.isAxiosError(err) ? (err.response?.status ?? 'NETWORK_OR_TIMEOUT') : 'UNKNOWN';
+      const errorCode = axios.isAxiosError(err) ? (err.code || 'AXIOS_ERROR') : 'ERROR';
+      logGoogleAuthStage('BACKEND_RESPONSE_RECEIVED', {
+        httpStatus: String(httpStatus),
+        errorCode,
+      });
+      throw err;
     }
-    return data;
   },
 
   async getCurrentUser(): Promise<User> {

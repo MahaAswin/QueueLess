@@ -1,5 +1,5 @@
 import React from 'react';
-import { TrendingUp, Clock, QrCode } from 'lucide-react';
+import { TrendingUp, Clock, KeyRound } from 'lucide-react';
 import type { Order } from '../../../types/order.types';
 import { formatTimeLabel, formatRelativeTime } from '../../../utils/formatters';
 
@@ -344,7 +344,7 @@ export const FeaturedOrderJourney: React.FC<FeaturedOrderJourneyProps> = ({
             transition: 'transform 0.2s ease, box-shadow 0.2s ease',
           }}
           className="interactive-card"
-          title="Click to view pickup OTP / QR Pass"
+          title="Click to view pickup OTP pass"
         >
           <div
             style={{
@@ -360,7 +360,7 @@ export const FeaturedOrderJourney: React.FC<FeaturedOrderJourneyProps> = ({
               border: '1px solid #A7F3D0',
             }}
           >
-            <QrCode size={24} />
+            <KeyRound size={24} />
           </div>
 
           <div

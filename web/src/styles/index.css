@@ -821,7 +821,11 @@ input, select, textarea {
     pointer-events: auto;
   }
   .grid-4, .grid-3, .grid-2 {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .grid-4 > *, .grid-3 > *, .grid-2 > * {
+    min-width: 0;
+    max-width: 100%;
   }
   .cart-grid-layout {
     grid-template-columns: 1fr !important;

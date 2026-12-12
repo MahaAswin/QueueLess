@@ -1,6 +1,6 @@
 import React from 'react';
 import { Outlet } from 'react-router-dom';
-import { Clock, ShieldCheck, QrCode } from 'lucide-react';
+import { Clock, ShieldCheck, KeyRound } from 'lucide-react';
 import { QueueLessLogo } from '../components/ui/QueueLessLogo';
 
 export const AuthLayout: React.FC = () => {
@@ -52,9 +52,9 @@ export const AuthLayout: React.FC = () => {
 
             <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
               <div style={{ width: 36, height: 36, borderRadius: 'var(--radius-md)', backgroundColor: 'rgba(255, 255, 255, 0.15)', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <QrCode size={18} />
+                <KeyRound size={18} />
               </div>
-              <span style={{ fontSize: 14.5, fontWeight: 500, color: '#FFFFFF' }}>Instant Digital QR Express Counter Verification</span>
+              <span style={{ fontSize: 14.5, fontWeight: 500, color: '#FFFFFF' }}>Instant Digital OTP Express Counter Verification</span>
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
