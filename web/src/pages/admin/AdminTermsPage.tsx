@@ -35,7 +35,7 @@ export const AdminTermsPage: React.FC = () => {
   };
 
   useEffect(() => {
-    fetchTerms();
+    void fetchTerms();
   }, [activeTab]);
 
   const handlePublishSubmit = async (e: React.FormEvent) => {
@@ -54,7 +54,7 @@ export const AdminTermsPage: React.FC = () => {
       });
       setIsPublishOpen(false);
       resetPublishForm();
-      fetchTerms();
+      await fetchTerms();
     } catch (err: any) {
       setPublishError(err?.response?.data?.message || 'Failed to publish terms.');
     } finally {

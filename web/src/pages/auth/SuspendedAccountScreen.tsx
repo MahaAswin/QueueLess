@@ -10,6 +10,34 @@ interface SuspendedAccountScreenProps {
   onBackToLogin: () => void;
 }
 
+const PAYMENT_ID_CHARSET = '0123456789abcdefghijklmnopqrstuvwxyz';
+
+/**
+ * Generates an unbiased cryptographically random identifier using Web Crypto.
+ */
+function generateSecurePaymentId(prefix: string, length = 8): string {
+  const cryptoObj = globalThis.crypto;
+  if (!cryptoObj || typeof cryptoObj.getRandomValues !== 'function') {
+    throw new Error('Cryptographically secure random generator is unavailable.');
+  }
+
+  const charsetLength = PAYMENT_ID_CHARSET.length;
+  const maxValidByte = Math.floor(256 / charsetLength) * charsetLength;
+  const buffer = new Uint8Array(length * 2);
+  let result = '';
+
+  while (result.length < length) {
+    cryptoObj.getRandomValues(buffer);
+    for (let i = 0; i < buffer.length && result.length < length; i++) {
+      if (buffer[i] < maxValidByte) {
+        result += PAYMENT_ID_CHARSET[buffer[i] % charsetLength];
+      }
+    }
+  }
+
+  return `${prefix}${result}`;
+}
+
 export const SuspendedAccountScreen: React.FC<SuspendedAccountScreenProps> = ({
   email,
   onBackToLogin,
@@ -45,7 +73,7 @@ export const SuspendedAccountScreen: React.FC<SuspendedAccountScreenProps> = ({
         const verifyRes = await paymentApi.verifyRecoveryPayment({
           suspensionRecordId: status.activeSuspensionRecordId,
           orderId: order.orderId,
-          paymentId: 'mock_pay_' + Math.random().toString(36).substring(2, 10),
+          paymentId: generateSecurePaymentId('mock_pay_'),
           signature: 'mock_valid_signature',
         });
 
@@ -87,7 +115,7 @@ export const SuspendedAccountScreen: React.FC<SuspendedAccountScreenProps> = ({
           const verifyRes = await paymentApi.verifyRecoveryPayment({
             suspensionRecordId: status.activeSuspensionRecordId,
             orderId: order.orderId,
-            paymentId: 'pay_' + Math.random().toString(36).substring(2, 10),
+            paymentId: generateSecurePaymentId('pay_'),
             signature: 'fallback_simulated',
           });
           if (verifyRes.success) {
@@ -153,8 +181,7 @@ export const SuspendedAccountScreen: React.FC<SuspendedAccountScreenProps> = ({
             </p>
             <button
               onClick={() => {
-                logout();
-                onBackToLogin();
+                void logout().catch(() => {}).finally(onBackToLogin);
               }}
               style={{
                 backgroundColor: '#047857',
@@ -330,8 +357,7 @@ export const SuspendedAccountScreen: React.FC<SuspendedAccountScreenProps> = ({
 
             <button
               onClick={() => {
-                logout();
-                onBackToLogin();
+                void logout().catch(() => {}).finally(onBackToLogin);
               }}
               style={{
                 background: 'transparent',

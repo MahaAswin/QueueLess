@@ -85,6 +85,9 @@ export const AlertModal: React.FC<AlertModalProps> = ({ isOpen, options, onClose
     <div
       role="dialog"
       aria-modal="true"
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') onClose();
+      }}
       style={{
         position: 'fixed',
         inset: 0,
@@ -98,14 +101,27 @@ export const AlertModal: React.FC<AlertModalProps> = ({ isOpen, options, onClose
         padding: '16px',
         animation: 'modalFadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
       }}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) {
-          onClose();
-        }
-      }}
     >
+      <button
+        type="button"
+        aria-label="Close alert modal"
+        tabIndex={-1}
+        onClick={onClose}
+        style={{
+          position: 'fixed',
+          inset: 0,
+          width: '100%',
+          height: '100%',
+          background: 'transparent',
+          border: 'none',
+          padding: 0,
+          cursor: 'default',
+        }}
+      />
       <div
         style={{
+          position: 'relative',
+          zIndex: 1,
           width: '100%',
           maxWidth: 440,
           backgroundColor: '#FFFFFF',
@@ -116,7 +132,6 @@ export const AlertModal: React.FC<AlertModalProps> = ({ isOpen, options, onClose
           display: 'flex',
           flexDirection: 'column',
         }}
-        onClick={(e) => e.stopPropagation()}
       >
         {/* Top Accent Strip */}
         <div

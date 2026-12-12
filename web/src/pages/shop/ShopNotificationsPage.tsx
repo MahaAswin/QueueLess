@@ -120,7 +120,7 @@ export const ShopNotificationsPage: React.FC = () => {
                 cancelLabel: 'Cancel',
                 danger: true,
                 onConfirm: () => {
-                  clearAllNotifications();
+                  void clearAllNotifications();
                 },
               })
             }
@@ -209,7 +209,7 @@ export const ShopNotificationsPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => {
-                        if (!n.read) markAsRead(n.id);
+                        if (!n.read) void markAsRead(n.id).catch(() => {});
                         navigate(`/shop-owner/orders/${n.relatedOrderId}`);
                       }}
                       style={{

@@ -26,12 +26,12 @@ export const AdminAuditLogsPage: React.FC = () => {
   };
 
   useEffect(() => {
-    fetchLogs();
+    void fetchLogs();
   }, [actionFilter]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    fetchLogs();
+    void fetchLogs();
   };
 
   const getActionBadgeColor = (action: AuditAction) => {

@@ -239,6 +239,11 @@ export const CustomerComplaintsPage: React.FC = () => {
       {/* File Complaint Modal */}
       {showModal && (
         <div
+          role="dialog"
+          aria-modal="true"
+          onKeyDown={(e) => {
+            if (e.key === 'Escape' && !submitting) setShowModal(false);
+          }}
           style={{
             position: 'fixed',
             inset: 0,
@@ -250,11 +255,28 @@ export const CustomerComplaintsPage: React.FC = () => {
             zIndex: 1000,
             padding: 16,
           }}
-          onClick={() => !submitting && setShowModal(false)}
         >
+          <button
+            type="button"
+            aria-label="Close complaint modal"
+            tabIndex={-1}
+            onClick={() => !submitting && setShowModal(false)}
+            style={{
+              position: 'fixed',
+              inset: 0,
+              width: '100%',
+              height: '100%',
+              background: 'transparent',
+              border: 'none',
+              padding: 0,
+              cursor: 'default',
+            }}
+          />
           <div
             className="card"
             style={{
+              position: 'relative',
+              zIndex: 1,
               width: '100%',
               maxWidth: 500,
               padding: 24,
@@ -262,7 +284,6 @@ export const CustomerComplaintsPage: React.FC = () => {
               backgroundColor: 'var(--color-surface)',
               boxShadow: 'var(--shadow-xl)',
             }}
-            onClick={(e) => e.stopPropagation()}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>

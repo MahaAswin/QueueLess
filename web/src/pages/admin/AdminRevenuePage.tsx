@@ -51,12 +51,12 @@ export const AdminRevenuePage: React.FC = () => {
   };
 
   useEffect(() => {
-    fetchData();
+    void fetchData();
   }, [typeFilter]);
 
   const handleFilterSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    fetchData();
+    void fetchData();
   };
 
   return (

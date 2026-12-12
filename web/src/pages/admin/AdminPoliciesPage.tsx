@@ -43,7 +43,7 @@ export const AdminPoliciesPage: React.FC = () => {
   };
 
   useEffect(() => {
-    fetchData();
+    void fetchData();
   }, []);
 
   const handleScheduleSubmit = async (e: React.FormEvent) => {
@@ -63,7 +63,7 @@ export const AdminPoliciesPage: React.FC = () => {
       });
       setIsScheduleOpen(false);
       setMandatoryReason('');
-      fetchData();
+      await fetchData();
     } catch (err: any) {
       setErrorMsg(err?.response?.data?.message || 'Failed to schedule policy update.');
     } finally {
@@ -77,7 +77,7 @@ export const AdminPoliciesPage: React.FC = () => {
       await policyApi.cancelPolicy(id, { reason: cancelReason.trim() });
       setCancellingId(null);
       setCancelReason('');
-      fetchData();
+      await fetchData();
     } catch (err: any) {
       alert(err?.response?.data?.message || 'Failed to cancel policy.');
     }

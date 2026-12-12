@@ -42,7 +42,7 @@ export const AdminSuspensionsPage: React.FC = () => {
   };
 
   useEffect(() => {
-    fetchRecords();
+    void fetchRecords();
   }, [filterRole]);
 
   const handleSuspendSubmit = async (e: React.FormEvent) => {
@@ -59,7 +59,7 @@ export const AdminSuspensionsPage: React.FC = () => {
       });
       setIsSuspendModalOpen(false);
       resetForms();
-      fetchRecords();
+      await fetchRecords();
     } catch (err: any) {
       setActionError(err?.response?.data?.message || 'Failed to suspend account.');
     } finally {
@@ -81,7 +81,7 @@ export const AdminSuspensionsPage: React.FC = () => {
       });
       setIsBanModalOpen(false);
       resetForms();
-      fetchRecords();
+      await fetchRecords();
     } catch (err: any) {
       setActionError(err?.response?.data?.message || 'Failed to ban account.');
     } finally {
@@ -103,7 +103,7 @@ export const AdminSuspensionsPage: React.FC = () => {
       setIsReactivateModalOpen(false);
       setSelectedRecord(null);
       resetForms();
-      fetchRecords();
+      await fetchRecords();
     } catch (err: any) {
       setActionError(err?.response?.data?.message || 'Failed to reactivate account.');
     } finally {

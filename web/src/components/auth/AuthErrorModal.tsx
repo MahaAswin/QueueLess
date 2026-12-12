@@ -182,6 +182,9 @@ export const AuthErrorModal: React.FC<AuthErrorModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="auth-error-title"
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') onClose();
+      }}
       style={{
         position: 'fixed',
         inset: 0,
@@ -195,11 +198,28 @@ export const AuthErrorModal: React.FC<AuthErrorModalProps> = ({
         padding: '16px',
         animation: 'authModalFade 0.2s ease-out',
       }}
-      onClick={onClose}
     >
+      <button
+        type="button"
+        aria-label="Close error modal"
+        tabIndex={-1}
+        onClick={onClose}
+        style={{
+          position: 'fixed',
+          inset: 0,
+          width: '100%',
+          height: '100%',
+          background: 'transparent',
+          border: 'none',
+          padding: 0,
+          cursor: 'default',
+        }}
+      />
       <div
         className="card"
         style={{
+          position: 'relative',
+          zIndex: 1,
           width: '100%',
           maxWidth: 420,
           backgroundColor: 'var(--color-surface, #FFFFFF)',
@@ -207,10 +227,8 @@ export const AuthErrorModal: React.FC<AuthErrorModalProps> = ({
           boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.28), 0 0 0 1px rgba(0, 0, 0, 0.05)',
           border: '1px solid var(--color-border, #EADFC8)',
           padding: '24px 22px',
-          position: 'relative',
           animation: 'authModalSlideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1)',
         }}
-        onClick={(e) => e.stopPropagation()}
       >
         {/* Top Header Row with Icon & Close Button */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 16 }}>

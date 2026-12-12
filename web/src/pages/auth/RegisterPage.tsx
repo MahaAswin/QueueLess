@@ -382,7 +382,11 @@ export const RegisterPage: React.FC = () => {
 
         {activePolicyModal && (
           <div
-            onClick={() => setActivePolicyModal(null)}
+            role="dialog"
+            aria-modal="true"
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') setActivePolicyModal(null);
+            }}
             style={{
               position: 'fixed',
               inset: 0,
@@ -395,9 +399,26 @@ export const RegisterPage: React.FC = () => {
               padding: 16,
             }}
           >
-            <div
-              onClick={(e) => e.stopPropagation()}
+            <button
+              type="button"
+              aria-label="Close policy modal"
+              tabIndex={-1}
+              onClick={() => setActivePolicyModal(null)}
               style={{
+                position: 'fixed',
+                inset: 0,
+                width: '100%',
+                height: '100%',
+                background: 'transparent',
+                border: 'none',
+                padding: 0,
+                cursor: 'default',
+              }}
+            />
+            <div
+              style={{
+                position: 'relative',
+                zIndex: 1,
                 backgroundColor: '#FFFFFF',
                 borderRadius: 18,
                 maxWidth: 560,

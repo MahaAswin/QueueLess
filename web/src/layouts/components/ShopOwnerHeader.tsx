@@ -27,11 +27,14 @@ export const ShopOwnerHeader: React.FC<ShopOwnerHeaderProps> = ({
       }
     };
 
-    fetchUnread();
-    window.addEventListener('queueless:notifications-updated', fetchUnread);
+    const handleNotificationsUpdated = () => {
+      void fetchUnread();
+    };
+    void fetchUnread();
+    window.addEventListener('queueless:notifications-updated', handleNotificationsUpdated);
     return () => {
       mounted = false;
-      window.removeEventListener('queueless:notifications-updated', fetchUnread);
+      window.removeEventListener('queueless:notifications-updated', handleNotificationsUpdated);
     };
   }, []);
 

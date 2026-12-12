@@ -86,13 +86,13 @@ export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
     let cancelled = false;
     let pollTimer: number | null = null;
 
-    const tryInitGsi = () => {
-      if (cancelled) return;
+    const tryInitGsi = (): boolean => {
+      if (cancelled) return false;
       const gsi = window.google?.accounts?.id;
       const container = btnContainerRef.current;
       if (!gsi || !container) return false;
 
-      activeGsiCallback = async (res: GoogleCredentialResponse) => {
+      activeGsiCallback = (res: GoogleCredentialResponse) => {
         if (inFlightRef.current || latestPropsRef.current.disabled) return;
         if (!res.credential) {
           latestPropsRef.current.onError('Google sign-in was cancelled or returned no credential.');
@@ -100,17 +100,22 @@ export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
         }
         inFlightRef.current = true;
         setLoading(true);
-        try {
-          await latestPropsRef.current.onTokenReceived({
-            idToken: res.credential,
-            role: latestPropsRef.current.role,
-            phone: latestPropsRef.current.phone,
-            termsAccepted: latestPropsRef.current.termsAccepted,
-          });
-        } finally {
-          inFlightRef.current = false;
-          setLoading(false);
-        }
+        (async () => {
+          try {
+            await latestPropsRef.current.onTokenReceived({
+              idToken: res.credential,
+              role: latestPropsRef.current.role,
+              phone: latestPropsRef.current.phone,
+              termsAccepted: latestPropsRef.current.termsAccepted,
+            });
+          } catch (err: unknown) {
+            const msg = err instanceof Error ? err.message : 'Google sign-in failed. Please try again.';
+            latestPropsRef.current.onError(msg);
+          } finally {
+            inFlightRef.current = false;
+            setLoading(false);
+          }
+        })();
       };
 
       if (gsiInitializedClientId !== webClientId) {
