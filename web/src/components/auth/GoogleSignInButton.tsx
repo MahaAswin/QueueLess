@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Capacitor } from '@capacitor/core';
-import { App as CapacitorApp } from '@capacitor/app';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import type { Role } from '../../types/auth.types';
 
 interface GoogleCredentialResponse {
@@ -25,6 +24,12 @@ interface GoogleAccountsId {
   ) => void;
 }
 
+interface GoogleAuthNativePlugin {
+  signIn: (options: { serverClientId: string }) => Promise<{ idToken: string }>;
+}
+
+const GoogleAuthNative = registerPlugin<GoogleAuthNativePlugin>('GoogleAuth');
+
 declare global {
   interface Window {
     google?: {
@@ -43,9 +48,6 @@ interface GoogleSignInButtonProps {
   disabled?: boolean;
   onTokenReceived: (payload: {
     idToken?: string;
-    code?: string;
-    codeVerifier?: string;
-    redirectUri?: string;
     role?: Role;
     phone?: string;
     termsAccepted?: boolean;
@@ -53,26 +55,8 @@ interface GoogleSignInButtonProps {
   onError: (message: string) => void;
 }
 
-const ANDROID_REDIRECT_URI = 'com.queueless.app://oauth/callback';
-
-function base64UrlEncode(buffer: ArrayBuffer): string {
-  const bytes = new Uint8Array(buffer);
-  let binary = '';
-  for (let i = 0; i < bytes.byteLength; i++) {
-    binary += String.fromCharCode(bytes[i]);
-  }
-  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-}
-
-async function generatePkcePair(): Promise<{ verifier: string; challenge: string }> {
-  const randomBytes = new Uint8Array(32);
-  window.crypto.getRandomValues(randomBytes);
-  const verifier = base64UrlEncode(randomBytes.buffer);
-  const data = new TextEncoder().encode(verifier);
-  const digest = await window.crypto.subtle.digest('SHA-256', data);
-  const challenge = base64UrlEncode(digest);
-  return { verifier, challenge };
-}
+let gsiInitializedClientId: string | null = null;
+let activeGsiCallback: ((res: GoogleCredentialResponse) => void) | null = null;
 
 export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
   mode,
@@ -85,11 +69,9 @@ export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
 }) => {
   const isNative = Capacitor.isNativePlatform();
   const webClientId = (import.meta.env.VITE_GOOGLE_CLIENT_ID || '').trim();
-  const androidClientId = (import.meta.env.VITE_GOOGLE_ANDROID_CLIENT_ID || webClientId).trim();
 
   const btnContainerRef = useRef<HTMLDivElement | null>(null);
   const inFlightRef = useRef(false);
-  const pkceRef = useRef<{ verifier: string; state: string } | null>(null);
 
   const [loading, setLoading] = useState(false);
   const [gsiReady, setGsiReady] = useState(false);
@@ -110,29 +92,36 @@ export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
       const container = btnContainerRef.current;
       if (!gsi || !container) return false;
 
-      gsi.initialize({
-        client_id: webClientId,
-        callback: async (res: GoogleCredentialResponse) => {
-          if (inFlightRef.current || latestPropsRef.current.disabled) return;
-          if (!res.credential) {
-            latestPropsRef.current.onError('Google sign-in was cancelled or returned no credential.');
-            return;
-          }
-          inFlightRef.current = true;
-          setLoading(true);
-          try {
-            await latestPropsRef.current.onTokenReceived({
-              idToken: res.credential,
-              role: latestPropsRef.current.role,
-              phone: latestPropsRef.current.phone,
-              termsAccepted: latestPropsRef.current.termsAccepted,
-            });
-          } finally {
-            inFlightRef.current = false;
-            setLoading(false);
-          }
-        },
-      });
+      activeGsiCallback = async (res: GoogleCredentialResponse) => {
+        if (inFlightRef.current || latestPropsRef.current.disabled) return;
+        if (!res.credential) {
+          latestPropsRef.current.onError('Google sign-in was cancelled or returned no credential.');
+          return;
+        }
+        inFlightRef.current = true;
+        setLoading(true);
+        try {
+          await latestPropsRef.current.onTokenReceived({
+            idToken: res.credential,
+            role: latestPropsRef.current.role,
+            phone: latestPropsRef.current.phone,
+            termsAccepted: latestPropsRef.current.termsAccepted,
+          });
+        } finally {
+          inFlightRef.current = false;
+          setLoading(false);
+        }
+      };
+
+      if (gsiInitializedClientId !== webClientId) {
+        gsi.initialize({
+          client_id: webClientId,
+          callback: (res: GoogleCredentialResponse) => {
+            activeGsiCallback?.(res);
+          },
+        });
+        gsiInitializedClientId = webClientId;
+      }
 
       container.innerHTML = '';
       gsi.renderButton(container, {
@@ -160,101 +149,42 @@ export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
     };
   }, [isNative, webClientId, mode]);
 
-  // Capacitor Android: Handle deep-link OAuth callback from system browser / Chrome Custom Tabs
-  useEffect(() => {
-    if (!isNative) return;
-
-    const listenerPromise = CapacitorApp.addListener('appUrlOpen', async ({ url }) => {
-      if (!url || !url.startsWith(ANDROID_REDIRECT_URI)) return;
-      if (inFlightRef.current) return;
-
-      try {
-        const parsed = new URL(url);
-        const errorParam = parsed.searchParams.get('error');
-        const code = parsed.searchParams.get('code');
-        const returnedState = parsed.searchParams.get('state');
-        const pending = pkceRef.current;
-        pkceRef.current = null;
-
-        if (errorParam) {
-          setLoading(false);
-          latestPropsRef.current.onError(
-            errorParam === 'access_denied'
-              ? 'Google sign-in was cancelled.'
-              : `Google authentication failed: ${errorParam}`
-          );
-          return;
-        }
-
-        if (!code || !pending || returnedState !== pending.state) {
-          setLoading(false);
-          latestPropsRef.current.onError('Invalid OAuth state or missing authorization code. Please try again.');
-          return;
-        }
-
-        inFlightRef.current = true;
-        setLoading(true);
-        await latestPropsRef.current.onTokenReceived({
-          code,
-          codeVerifier: pending.verifier,
-          redirectUri: ANDROID_REDIRECT_URI,
-          role: latestPropsRef.current.role,
-          phone: latestPropsRef.current.phone,
-          termsAccepted: latestPropsRef.current.termsAccepted,
-        });
-      } catch {
-        latestPropsRef.current.onError('Failed to process Google authentication callback.');
-      } finally {
-        inFlightRef.current = false;
-        setLoading(false);
-      }
-    });
-
-    return () => {
-      listenerPromise.then((h) => h.remove()).catch(() => {});
-    };
-  }, [isNative]);
-
+  // Capacitor Android: Native Credential Manager Sign-In (no browser redirect)
   const handleNativeGoogleClick = async () => {
     if (disabled || loading || inFlightRef.current) return;
-    if (!androidClientId) {
-      onError('Google Android OAuth Client ID is not configured.');
+    if (!webClientId) {
+      onError('Google Web Client ID (VITE_GOOGLE_CLIENT_ID) is not configured.');
       return;
     }
 
+    inFlightRef.current = true;
+    setLoading(true);
     try {
-      setLoading(true);
-      const { verifier, challenge } = await generatePkcePair();
-      const stateBytes = new Uint8Array(16);
-      window.crypto.getRandomValues(stateBytes);
-      const state = base64UrlEncode(stateBytes.buffer);
-      pkceRef.current = { verifier, state };
-
-      const params = new URLSearchParams({
-        client_id: androidClientId,
-        redirect_uri: ANDROID_REDIRECT_URI,
-        response_type: 'code',
-        scope: 'openid email profile',
-        code_challenge: challenge,
-        code_challenge_method: 'S256',
-        state,
-        prompt: 'select_account',
-      });
-
-      const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`;
-      const browserPlugin = (Capacitor as unknown as { Plugins?: { Browser?: { open: (opts: { url: string }) => Promise<void> } } }).Plugins?.Browser;
-      if (browserPlugin?.open) {
-        await browserPlugin.open({ url: authUrl });
-      } else {
-        window.open(authUrl, '_system');
+      const result = await GoogleAuthNative.signIn({ serverClientId: webClientId });
+      if (!result?.idToken) {
+        onError('Google sign-in did not return an ID token.');
+        return;
       }
-    } catch {
+      await latestPropsRef.current.onTokenReceived({
+        idToken: result.idToken,
+        role: latestPropsRef.current.role,
+        phone: latestPropsRef.current.phone,
+        termsAccepted: latestPropsRef.current.termsAccepted,
+      });
+    } catch (err: unknown) {
+      const errObj = err as { code?: string; message?: string } | undefined;
+      if (errObj?.code === 'CANCELLED') {
+        onError('Google sign-in was cancelled.');
+      } else {
+        onError(errObj?.message || 'Google sign-in failed on this device.');
+      }
+    } finally {
+      inFlightRef.current = false;
       setLoading(false);
-      onError('Unable to launch Google sign-in in system browser.');
     }
   };
 
-  if (!isNative && !webClientId) {
+  if (!webClientId) {
     return null;
   }
 
@@ -291,7 +221,7 @@ export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
           </svg>
           <span>
             {loading
-              ? 'Connecting to Google...'
+              ? 'Signing in with Google...'
               : mode === 'register'
                 ? 'Sign up with Google'
                 : 'Continue with Google'}

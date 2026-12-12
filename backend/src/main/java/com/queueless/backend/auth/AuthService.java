@@ -511,7 +511,7 @@ public class AuthService {
                         .fullName(verified.fullName())
                         .email(verified.email())
                         .phone(phone)
-                        .password(passwordEncoder.encode(UUID.randomUUID() + "-" + UUID.randomUUID()))
+                        .password(passwordEncoder.encode(UUID.randomUUID().toString()))
                         .role(requestedRole)
                         .accountStatus(AccountStatus.ACTIVE)
                         .emailVerified(false)
