@@ -36,6 +36,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String path = request.getRequestURI();
         return path.startsWith("/api/auth/login")
                 || path.startsWith("/api/auth/register")
+                || path.startsWith("/api/auth/google")
                 || path.startsWith("/api/auth/verify-otp")
                 || path.startsWith("/api/auth/resend-otp")
                 || path.startsWith("/api/auth/send-registration-otp")

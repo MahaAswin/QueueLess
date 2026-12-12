@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
-import type { User, Role, LoginPayload, RegisterPayload, AuthResponse, VerifyOtpPayload } from '../types/auth.types';
+import type { User, Role, LoginPayload, RegisterPayload, AuthResponse, VerifyOtpPayload, GoogleAuthPayload } from '../types/auth.types';
 import { authService } from '../services/authService';
 import { tokenStorage } from '../utils/storage';
 
@@ -9,6 +9,7 @@ interface AuthContextType {
   isAuthenticated: boolean;
   isLoading: boolean;
   login: (payload: LoginPayload) => Promise<AuthResponse>;
+  googleLogin: (payload: GoogleAuthPayload) => Promise<AuthResponse>;
   verifyOtp: (payload: VerifyOtpPayload) => Promise<AuthResponse>;
   register: (payload: RegisterPayload) => Promise<User>;
   logout: () => Promise<void>;
@@ -85,6 +86,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, []);
 
+  const googleLogin = useCallback(async (payload: GoogleAuthPayload): Promise<AuthResponse> => {
+    setIsLoading(true);
+    try {
+      const response = await authService.googleAuth(payload);
+      if (response.user && response.accessToken) {
+        setUser(response.user);
+        setIsAuthenticated(true);
+      }
+      setIsLoading(false);
+      return response;
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
   const verifyOtp = useCallback(async (payload: VerifyOtpPayload): Promise<AuthResponse> => {
     setIsLoading(true);
     try {
@@ -146,13 +162,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       isAuthenticated,
       isLoading,
       login,
+      googleLogin,
       verifyOtp,
       register,
       logout,
       checkAuthSession,
       hasRole,
     }),
-    [user, role, isAuthenticated, isLoading, login, verifyOtp, register, logout, checkAuthSession, hasRole]
+    [user, role, isAuthenticated, isLoading, login, googleLogin, verifyOtp, register, logout, checkAuthSession, hasRole]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

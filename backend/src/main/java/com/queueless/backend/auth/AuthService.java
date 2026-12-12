@@ -2,6 +2,7 @@ package com.queueless.backend.auth;
 
 import com.queueless.backend.auth.dto.AuthResponse;
 import com.queueless.backend.auth.dto.EmailOtpPurpose;
+import com.queueless.backend.auth.dto.GoogleAuthRequest;
 import com.queueless.backend.auth.dto.LoginRequest;
 import com.queueless.backend.auth.dto.RefreshTokenRequest;
 import com.queueless.backend.auth.dto.RegisterRequest;
@@ -17,6 +18,7 @@ import com.queueless.backend.shop.Shop;
 import com.queueless.backend.shop.ShopRepository;
 import com.queueless.backend.shop.ShopStatus;
 import com.queueless.backend.user.AccountStatus;
+import com.queueless.backend.user.AuthProvider;
 import com.queueless.backend.user.Role;
 import com.queueless.backend.user.User;
 import com.queueless.backend.user.UserRepository;
@@ -47,6 +49,7 @@ public class AuthService {
     private final JwtService jwtService;
     private final AuthenticationManager authenticationManager;
     private final EmailOtpService emailOtpService;
+    private final GoogleTokenVerifierService googleTokenVerifierService;
     private final com.queueless.backend.terms.TermsService termsService;
     private final com.queueless.backend.terms.TermsAcceptanceRepository termsAcceptanceRepository;
 
@@ -446,6 +449,182 @@ public class AuthService {
         }
 
         return UserResponse.fromEntity(user);
+    }
+
+    @Transactional
+    public AuthResponse authenticateWithGoogle(GoogleAuthRequest request, String ipAddress, String userAgent) {
+        GoogleTokenVerifierService.VerifiedGoogleUser verified = googleTokenVerifierService.verifyRequest(request);
+
+        User user = userRepository.findByGoogleSub(verified.sub()).orElse(null);
+        boolean isNewUser = false;
+
+        if (user == null) {
+            User existingByEmail = userRepository.findByEmailIgnoreCase(verified.email()).orElse(null);
+            if (existingByEmail != null) {
+                if (!existingByEmail.isEmailVerified()) {
+                    throw new InvalidCredentialsException(
+                            "An account with this email already exists and has an unverified email. Please sign in and complete email OTP verification before linking Google."
+                    );
+                }
+                existingByEmail.setGoogleSub(verified.sub());
+                existingByEmail.setAuthProvider(
+                        existingByEmail.getAuthProvider() == AuthProvider.LOCAL
+                                ? AuthProvider.BOTH
+                                : AuthProvider.GOOGLE
+                );
+                user = userRepository.save(existingByEmail);
+            } else {
+                Role requestedRole = request.getRole() != null ? request.getRole() : Role.CUSTOMER;
+                if (requestedRole != Role.CUSTOMER && requestedRole != Role.SHOP_OWNER) {
+                    throw new IllegalArgumentException(
+                            "Public registration is restricted to CUSTOMER and SHOP_OWNER accounts only. Direct ADMIN registration is strictly prohibited."
+                    );
+                }
+                if (Boolean.FALSE.equals(request.getTermsAccepted())) {
+                    throw new IllegalArgumentException(
+                            "You must review and accept the Terms & Conditions and Privacy Policy before registering."
+                    );
+                }
+
+                String phone;
+                if (request.getPhone() != null && !request.getPhone().isBlank()) {
+                    phone = request.getPhone().trim();
+                    if (userRepository.existsByPhone(phone)) {
+                        throw new UserAlreadyExistsException("User with phone number " + phone + " already exists");
+                    }
+                } else {
+                    phone = "G-" + UUID.randomUUID().toString().replace("-", "").substring(0, 14);
+                }
+
+                int termsVersion = 1;
+                UUID termsId = null;
+                try {
+                    var currentTerms = termsService.getCurrentTerms(requestedRole);
+                    if (currentTerms != null) {
+                        termsVersion = currentTerms.getVersionNumber();
+                        termsId = currentTerms.getId();
+                    }
+                } catch (Exception ignored) {}
+
+                Instant acceptedAt = Instant.now();
+                user = userRepository.save(User.builder()
+                        .fullName(verified.fullName())
+                        .email(verified.email())
+                        .phone(phone)
+                        .password(passwordEncoder.encode(UUID.randomUUID() + "-" + UUID.randomUUID()))
+                        .role(requestedRole)
+                        .accountStatus(AccountStatus.ACTIVE)
+                        .emailVerified(false)
+                        .emailVerifiedAt(null)
+                        .googleSub(verified.sub())
+                        .authProvider(AuthProvider.GOOGLE)
+                        .termsAcceptedVersion(String.valueOf(termsVersion))
+                        .termsAcceptedAt(acceptedAt)
+                        .build());
+
+                if (termsId != null) {
+                    termsAcceptanceRepository.save(com.queueless.backend.terms.TermsAcceptance.builder()
+                            .userId(user.getId())
+                            .targetRole(user.getRole())
+                            .termsId(termsId)
+                            .termsVersion(termsVersion)
+                            .acceptedAt(acceptedAt)
+                            .ipAddress(ipAddress)
+                            .userAgent(userAgent)
+                            .build());
+                }
+                isNewUser = true;
+            }
+        }
+
+        if (user.getAccountStatus() == AccountStatus.PERMANENTLY_BANNED) {
+            return AuthResponse.builder()
+                    .status("PERMANENTLY_BANNED")
+                    .email(user.getEmail())
+                    .role(user.getRole())
+                    .message("This account has been permanently banned due to reaching 4 suspensions. Reactivation is not permitted.")
+                    .build();
+        }
+
+        if (user.getAccountStatus() == AccountStatus.SUSPENDED) {
+            return AuthResponse.builder()
+                    .status("SUSPENDED")
+                    .email(user.getEmail())
+                    .role(user.getRole())
+                    .message("Account is currently suspended. Please review terms and pay the recovery fee to reactivate.")
+                    .build();
+        }
+
+        // Preserve QueueLess OTP & 30-day email verification policy separately from Google sign-in
+        if (!user.isEmailVerificationValid()) {
+            EmailOtpPurpose purpose = (user.getRole() == Role.SHOP_OWNER)
+                    ? EmailOtpPurpose.SHOP_OWNER_LOGIN
+                    : EmailOtpPurpose.CUSTOMER_LOGIN;
+
+            int cooldown = emailOtpService.generateAndSendOtp(user.getEmail(), purpose);
+            String message = isNewUser
+                    ? "Google account connected. Please verify your email address with the 6-digit OTP sent to you."
+                    : (user.getEmailVerifiedAt() == null)
+                            ? "Email verification is required before you can sign in. A 6-digit verification code has been sent to your email."
+                            : "Your 30-day email verification has expired. A fresh 6-digit verification code has been sent to your email.";
+
+            return AuthResponse.builder()
+                    .status("EMAIL_VERIFICATION_REQUIRED")
+                    .email(user.getEmail())
+                    .maskedEmail(EmailService.maskEmail(user.getEmail()))
+                    .role(user.getRole())
+                    .cooldownSeconds(cooldown)
+                    .user(isNewUser ? UserResponse.fromEntity(user) : null)
+                    .message(message)
+                    .build();
+        }
+
+        if (user.getRole() == Role.SHOP_OWNER) {
+            List<Shop> shops = shopRepository.findByOwner(user);
+            if (!shops.isEmpty()) {
+                boolean hasActive = shops.stream().anyMatch(s -> s.getStatus() == ShopStatus.ACTIVE);
+                if (!hasActive) {
+                    var pendingOpt = shops.stream().filter(s -> s.getStatus() == ShopStatus.PENDING).findFirst();
+                    if (pendingOpt.isPresent()) {
+                        Shop pendingShop = pendingOpt.get();
+                        return AuthResponse.builder()
+                                .status("SHOP_PENDING_APPROVAL")
+                                .email(user.getEmail())
+                                .maskedEmail(EmailService.maskEmail(user.getEmail()))
+                                .role(Role.SHOP_OWNER)
+                                .shopStatus("PENDING")
+                                .shopName(pendingShop.getShopName())
+                                .message("Your shop outlet registration is currently under review by QueueLess administration. Access will be granted once approved.")
+                                .build();
+                    }
+
+                    var rejectedOpt = shops.stream().filter(s -> s.getStatus() == ShopStatus.INACTIVE).findFirst();
+                    if (rejectedOpt.isPresent()) {
+                        Shop rejectedShop = rejectedOpt.get();
+                        return AuthResponse.builder()
+                                .status("SHOP_REJECTED")
+                                .email(user.getEmail())
+                                .maskedEmail(EmailService.maskEmail(user.getEmail()))
+                                .role(Role.SHOP_OWNER)
+                                .shopStatus("INACTIVE")
+                                .shopName(rejectedShop.getShopName())
+                                .message("Your shop outlet registration was not approved. Please contact support or re-apply with updated business proofs.")
+                                .build();
+                    }
+                }
+            }
+        }
+
+        refreshTokenRepository.revokeAllUserTokens(user);
+        String accessToken = jwtService.generateAccessToken(user);
+        RefreshToken refreshToken = createRefreshToken(user);
+
+        return AuthResponse.builder()
+                .status("SUCCESS")
+                .accessToken(accessToken)
+                .refreshToken(refreshToken.getToken())
+                .user(UserResponse.fromEntity(user))
+                .build();
     }
 
     private RefreshToken createRefreshToken(User user) {

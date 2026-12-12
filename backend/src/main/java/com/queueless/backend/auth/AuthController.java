@@ -1,6 +1,7 @@
 package com.queueless.backend.auth;
 
 import com.queueless.backend.auth.dto.AuthResponse;
+import com.queueless.backend.auth.dto.GoogleAuthRequest;
 import com.queueless.backend.auth.dto.LoginRequest;
 import com.queueless.backend.auth.dto.RefreshTokenRequest;
 import com.queueless.backend.auth.dto.RegisterRequest;
@@ -21,6 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
     private final AuthService authService;
+    private final OAuthRateLimiter oAuthRateLimiter;
 
     @PostMapping("/register")
     public ResponseEntity<AuthResponse> register(
@@ -38,6 +40,22 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
         AuthResponse response = authService.login(request);
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/google")
+    public ResponseEntity<AuthResponse> authenticateWithGoogle(
+            @RequestBody GoogleAuthRequest request,
+            jakarta.servlet.http.HttpServletRequest httpRequest) {
+        String ipAddress = httpRequest.getHeader("X-Forwarded-For");
+        if (ipAddress == null || ipAddress.isBlank()) {
+            ipAddress = httpRequest.getRemoteAddr();
+        } else {
+            ipAddress = ipAddress.split(",")[0].trim();
+        }
+        oAuthRateLimiter.checkRateLimit(ipAddress);
+        String userAgent = httpRequest.getHeader("User-Agent");
+        AuthResponse response = authService.authenticateWithGoogle(request, ipAddress, userAgent);
         return ResponseEntity.ok(response);
     }
 

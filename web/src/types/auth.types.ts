@@ -71,3 +71,13 @@ export interface ResendOtpPayload {
 export interface SendRegistrationOtpPayload {
   email: string;
 }
+
+export interface GoogleAuthPayload {
+  idToken?: string;
+  code?: string;
+  codeVerifier?: string;
+  redirectUri?: string;
+  role?: Role;
+  phone?: string;
+  termsAccepted?: boolean;
+}

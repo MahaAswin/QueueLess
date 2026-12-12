@@ -6,10 +6,13 @@ import { useAuth } from '../../context/AuthContext';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { PhoneInput, COUNTRIES, type CountryOption } from '../../components/ui/PhoneInput';
+import { GoogleSignInButton } from '../../components/auth/GoogleSignInButton';
 import { getApiErrorMessage } from '../../utils/errors';
+import { getRoleHomeRoute } from '../../utils/auth';
+import type { GoogleAuthPayload } from '../../types/auth.types';
 
 export const RegisterPage: React.FC = () => {
-  const { register } = useAuth();
+  const { register, googleLogin } = useAuth();
   const navigate = useNavigate();
 
   const [fullName, setFullName] = useState('');
@@ -85,6 +88,52 @@ export const RegisterPage: React.FC = () => {
       });
     } catch (err: unknown) {
       setErrorMsg(getApiErrorMessage(err, 'Registration failed. Please verify your details and try again.'));
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleGoogleRegister = async (payload: GoogleAuthPayload) => {
+    setErrorMsg(null);
+    if (!termsAccepted || !privacyAccepted) {
+      setErrorMsg('Please review and accept both the Terms & Brokerage Policy and the Privacy Policy before registering with Google.');
+      return;
+    }
+
+    const cleanNumber = nationalNumber.trim().replace(/[^\d]/g, '');
+    const optionalPhone = cleanNumber.length >= 7 && cleanNumber.length <= 14
+      ? `${country.code}${cleanNumber}`
+      : undefined;
+
+    try {
+      setIsSubmitting(true);
+      const response = await googleLogin({
+        ...payload,
+        role,
+        phone: optionalPhone,
+        termsAccepted: true,
+      });
+
+      if (response.status === 'EMAIL_VERIFICATION_REQUIRED') {
+        navigate('/login', {
+          replace: true,
+          state: {
+            email: response.email,
+            maskedEmail: response.maskedEmail,
+            verifyRequired: true,
+            role: response.role || role,
+            cooldownSeconds: response.cooldownSeconds,
+            message: response.message || 'Please enter the 6-digit verification code sent to your email.',
+          },
+        });
+        return;
+      }
+
+      if (response.user) {
+        navigate(getRoleHomeRoute(response.user.role), { replace: true });
+      }
+    } catch (err: unknown) {
+      setErrorMsg(getApiErrorMessage(err, 'Google sign-up failed. Please try again.'));
     } finally {
       setIsSubmitting(false);
     }
@@ -521,6 +570,23 @@ export const RegisterPage: React.FC = () => {
           </div>
         )}
       </form>
+
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '20px 0 16px' }}>
+        <div style={{ flex: 1, height: 1, backgroundColor: 'var(--color-border)' }} />
+        <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-text-muted)', textTransform: 'uppercase' }}>
+          or
+        </span>
+        <div style={{ flex: 1, height: 1, backgroundColor: 'var(--color-border)' }} />
+      </div>
+
+      <GoogleSignInButton
+        mode="register"
+        role={role}
+        termsAccepted={termsAccepted && privacyAccepted}
+        disabled={isSubmitting}
+        onTokenReceived={handleGoogleRegister}
+        onError={(msg) => setErrorMsg(msg)}
+      />
 
       <div style={{ marginTop: 28, textAlign: 'center', fontSize: 14, color: 'var(--color-text-muted)' }}>
         Already have an account?{' '}

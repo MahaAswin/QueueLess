@@ -76,6 +76,14 @@ public class User {
     @Column(name = "email_verified_at")
     private Instant emailVerifiedAt;
 
+    @Column(name = "google_sub", unique = true)
+    private String googleSub;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "auth_provider")
+    @Builder.Default
+    private AuthProvider authProvider = AuthProvider.LOCAL;
+
     public static final long EMAIL_VERIFICATION_VALIDITY_DAYS = 30L;
 
     /**

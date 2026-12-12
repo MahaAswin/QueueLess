@@ -7,6 +7,7 @@ import type {
   VerifyOtpPayload,
   ResendOtpPayload,
   SendRegistrationOtpPayload,
+  GoogleAuthPayload,
 } from '../types/auth.types';
 import { tokenStorage } from '../utils/storage';
 
@@ -47,6 +48,18 @@ export const authService = {
 
   async register(payload: RegisterPayload): Promise<AuthResponse> {
     const response = await apiClient.post<AuthResponse>('/api/auth/register', payload);
+    const data = response.data;
+    if (data.accessToken) {
+      tokenStorage.setTokens(data.accessToken, data.refreshToken);
+      if (data.user) {
+        tokenStorage.setUser(data.user);
+      }
+    }
+    return data;
+  },
+
+  async googleAuth(payload: GoogleAuthPayload): Promise<AuthResponse> {
+    const response = await apiClient.post<AuthResponse>('/api/auth/google', payload);
     const data = response.data;
     if (data.accessToken) {
       tokenStorage.setTokens(data.accessToken, data.refreshToken);

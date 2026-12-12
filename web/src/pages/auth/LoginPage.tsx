@@ -10,13 +10,14 @@ import { getApiErrorMessage } from '../../utils/errors';
 import { AuthErrorModal, type AuthErrorCategory } from '../../components/auth/AuthErrorModal';
 import { EmailOtpVerification } from '../../components/auth/EmailOtpVerification';
 import { ShopApprovalStatusCard } from '../../components/auth/ShopApprovalStatusCard';
+import { GoogleSignInButton } from '../../components/auth/GoogleSignInButton';
 import { SuspendedAccountScreen } from './SuspendedAccountScreen';
-import type { AuthResponse, EmailOtpPurpose } from '../../types/auth.types';
+import type { AuthResponse, EmailOtpPurpose, GoogleAuthPayload } from '../../types/auth.types';
 
 type AuthStep = 'CREDENTIALS' | 'OTP_VERIFICATION' | 'SHOP_PENDING' | 'SHOP_REJECTED' | 'SUSPENDED';
 
 export const LoginPage: React.FC = () => {
-  const { login } = useAuth();
+  const { login, googleLogin } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -86,6 +87,72 @@ export const LoginPage: React.FC = () => {
 
   const from = (location.state as any)?.from?.pathname || null;
 
+  const handleAuthResponse = (response: AuthResponse, fallbackEmail = '') => {
+    const resolvedEmail = response.email || fallbackEmail;
+
+    if (response.status === 'SUSPENDED' || response.status === 'PERMANENTLY_BANNED') {
+      setSuspendedEmail(resolvedEmail);
+      setAuthStep('SUSPENDED');
+      return;
+    }
+
+    if (response.status === 'EMAIL_VERIFICATION_REQUIRED') {
+      setOtpEmail(resolvedEmail);
+      setOtpMaskedEmail(response.maskedEmail || resolvedEmail);
+      setOtpPurpose(response.role === 'SHOP_OWNER' ? 'SHOP_OWNER_LOGIN' : 'CUSTOMER_LOGIN');
+      setOtpCooldown(response.cooldownSeconds || 60);
+      setAuthStep('OTP_VERIFICATION');
+      return;
+    }
+
+    if (response.status === 'SHOP_PENDING_APPROVAL') {
+      setShopStatusData({
+        shopName: response.shopName,
+        shopStatus: 'PENDING',
+        message: response.message,
+      });
+      setAuthStep('SHOP_PENDING');
+      return;
+    }
+
+    if (response.status === 'SHOP_REJECTED') {
+      setShopStatusData({
+        shopName: response.shopName,
+        shopStatus: 'INACTIVE',
+        message: response.message,
+      });
+      setAuthStep('SHOP_REJECTED');
+      return;
+    }
+
+    if (response.user) {
+      const roleHome = getRoleHomeRoute(response.user.role);
+      const targetPath = (from && isRouteAllowedForRole(from, response.user.role))
+        ? from
+        : roleHome;
+
+      navigate(targetPath, { replace: true });
+    }
+  };
+
+  const handleGoogleAuth = async (payload: GoogleAuthPayload) => {
+    try {
+      setIsSubmitting(true);
+      const response = await googleLogin(payload);
+      handleAuthResponse(response);
+    } catch (err: unknown) {
+      const msg = getApiErrorMessage(err, 'Google sign-in failed. Please try again.');
+      setErrorModal({
+        isOpen: true,
+        category: 'INVALID_CREDENTIALS',
+        title: 'Google Sign-In Failed',
+        message: msg,
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFieldErrors({});
@@ -131,55 +198,7 @@ export const LoginPage: React.FC = () => {
     try {
       setIsSubmitting(true);
       const response = await login({ email: trimmedEmail, password });
-
-      // Step: Suspended or Permanently Banned
-      if (response.status === 'SUSPENDED' || response.status === 'PERMANENTLY_BANNED') {
-        setSuspendedEmail(response.email || trimmedEmail);
-        setAuthStep('SUSPENDED');
-        return;
-      }
-
-      // Step A: Email Verification Required
-      if (response.status === 'EMAIL_VERIFICATION_REQUIRED') {
-        setOtpEmail(response.email || trimmedEmail);
-        setOtpMaskedEmail(response.maskedEmail || trimmedEmail);
-        setOtpPurpose(response.role === 'SHOP_OWNER' ? 'SHOP_OWNER_LOGIN' : 'CUSTOMER_LOGIN');
-        setOtpCooldown(response.cooldownSeconds || 60);
-        setAuthStep('OTP_VERIFICATION');
-        return;
-      }
-
-      // Step B: Shop Owner with pending approval shop
-      if (response.status === 'SHOP_PENDING_APPROVAL') {
-        setShopStatusData({
-          shopName: response.shopName,
-          shopStatus: 'PENDING',
-          message: response.message,
-        });
-        setAuthStep('SHOP_PENDING');
-        return;
-      }
-
-      // Step C: Shop Owner with rejected/inactive shop
-      if (response.status === 'SHOP_REJECTED') {
-        setShopStatusData({
-          shopName: response.shopName,
-          shopStatus: 'INACTIVE',
-          message: response.message,
-        });
-        setAuthStep('SHOP_REJECTED');
-        return;
-      }
-
-      // Step D: Normal Success -> Role-safe navigation
-      if (response.user) {
-        const roleHome = getRoleHomeRoute(response.user.role);
-        const targetPath = (from && isRouteAllowedForRole(from, response.user.role))
-          ? from
-          : roleHome;
-
-        navigate(targetPath, { replace: true });
-      }
+      handleAuthResponse(response, trimmedEmail);
     } catch (err: unknown) {
       const axiosError = axios.isAxiosError(err) ? err : null;
       const responseData = axiosError?.response?.data as { message?: string; error?: string } | undefined;
@@ -483,6 +502,28 @@ export const LoginPage: React.FC = () => {
           </div>
         )}
       </form>
+
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '20px 0 16px' }}>
+        <div style={{ flex: 1, height: 1, backgroundColor: 'var(--color-border)' }} />
+        <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-text-muted)', textTransform: 'uppercase' }}>
+          or
+        </span>
+        <div style={{ flex: 1, height: 1, backgroundColor: 'var(--color-border)' }} />
+      </div>
+
+      <GoogleSignInButton
+        mode="login"
+        disabled={isSubmitting}
+        onTokenReceived={handleGoogleAuth}
+        onError={(msg) =>
+          setErrorModal({
+            isOpen: true,
+            category: 'INVALID_CREDENTIALS',
+            title: 'Google Sign-In Cancelled',
+            message: msg,
+          })
+        }
+      />
 
       <div style={{ marginTop: 28, textAlign: 'center', fontSize: 14, color: 'var(--color-text-muted)' }}>
         Don't have an account?{' '}
