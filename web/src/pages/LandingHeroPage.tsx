@@ -345,7 +345,7 @@ export const LandingHeroPage: React.FC = () => {
               gap: 16,
               flexWrap: 'wrap',
               justifyContent: 'center',
-              marginBottom: 56,
+              marginBottom: 36,
             }}
           >
             <Link
@@ -389,6 +389,109 @@ export const LandingHeroPage: React.FC = () => {
               <span>Sign In to Account</span>
               <ChevronRight size={18} />
             </Link>
+          </div>
+
+          {/* Prominent No-Sign-In Demo Entry Point */}
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 12,
+              width: '100%',
+              maxWidth: 420,
+              marginBottom: 18,
+            }}
+          >
+            <div style={{ flex: 1, height: 1, backgroundColor: 'var(--color-border)' }} />
+            <span style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--color-text-muted)', letterSpacing: '0.6px', textTransform: 'uppercase' }}>
+              Or try interactive demo
+            </span>
+            <div style={{ flex: 1, height: 1, backgroundColor: 'var(--color-border)' }} />
+          </div>
+
+          <div
+            style={{
+              marginBottom: 56,
+              padding: '20px 24px',
+              borderRadius: 'var(--radius-xl)',
+              backgroundColor: 'rgba(255, 255, 255, 0.94)',
+              border: '1.5px solid #BBF7D0',
+              boxShadow: 'var(--shadow-sm)',
+              maxWidth: 620,
+              width: '100%',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              textAlign: 'center',
+              gap: 14,
+            }}
+          >
+            <div>
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
+                <span style={{ fontSize: 14, fontWeight: 800, color: '#0F5132' }}>
+                  No sign-in required
+                </span>
+                <span
+                  style={{
+                    fontSize: 10.5,
+                    fontWeight: 800,
+                    padding: '2px 7px',
+                    borderRadius: 9999,
+                    backgroundColor: '#FEF3C7',
+                    color: '#92400E',
+                    border: '1px solid #FCD34D',
+                  }}
+                >
+                  DEMO
+                </span>
+              </div>
+              <div style={{ fontSize: 13, color: 'var(--color-text-muted)', lineHeight: 1.45 }}>
+                Explore shops, browse products, and experience ordering without creating an account.
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', justifyContent: 'center' }}>
+              <Link
+                to="/demo"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  backgroundColor: '#ECFDF5',
+                  color: '#0F5132',
+                  border: '1.5px solid #22C55E',
+                  padding: '10px 16px',
+                  borderRadius: 'var(--radius-md)',
+                  fontSize: 13.5,
+                  fontWeight: 800,
+                  textDecoration: 'none',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                <span>Explore as Customer</span>
+                <ArrowRight size={15} />
+              </Link>
+              <Link
+                to="/demo/merchant"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  backgroundColor: '#FFFBEB',
+                  color: '#92400E',
+                  border: '1.5px solid #F59E0B',
+                  padding: '10px 16px',
+                  borderRadius: 'var(--radius-md)',
+                  fontSize: 13.5,
+                  fontWeight: 800,
+                  textDecoration: 'none',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                <span>Explore as Shop Owner</span>
+                <ArrowRight size={15} />
+              </Link>
+            </div>
           </div>
 
           {/* 3 Core Guarantee Badges */}

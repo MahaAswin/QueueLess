@@ -60,6 +60,20 @@ const AdminAuditLogsPage = lazyNamed(() => import('../pages/admin/AdminAuditLogs
 const ForbiddenPage = lazyNamed(() => import('../pages/shared/ForbiddenPage'), 'ForbiddenPage');
 const NotFoundPage = lazyNamed(() => import('../pages/shared/NotFoundPage'), 'NotFoundPage');
 const LandingHeroPage = lazyNamed(() => import('../pages/LandingHeroPage'), 'LandingHeroPage');
+
+// Public No-Sign-In Demo Experience
+const DemoLayout = lazyNamed(() => import('../demo/DemoLayout'), 'DemoLayout');
+const DemoShopPage = lazyNamed(() => import('../demo/DemoShopPage'), 'DemoShopPage');
+const DemoCartPage = lazyNamed(() => import('../demo/DemoCartPage'), 'DemoCartPage');
+const DemoCheckoutPage = lazyNamed(() => import('../demo/DemoCheckoutPage'), 'DemoCheckoutPage');
+const DemoOrdersPage = lazyNamed(() => import('../demo/DemoOrdersPage'), 'DemoOrdersPage');
+const DemoMerchantDashboardPage = lazyNamed(() => import('../demo/merchant/DemoMerchantDashboardPage'), 'DemoMerchantDashboardPage');
+const DemoMerchantOrdersPage = lazyNamed(() => import('../demo/merchant/DemoMerchantOrdersPage'), 'DemoMerchantOrdersPage');
+const DemoMerchantSlotsPage = lazyNamed(() => import('../demo/merchant/DemoMerchantSlotsPage'), 'DemoMerchantSlotsPage');
+const DemoMerchantQueuePage = lazyNamed(() => import('../demo/merchant/DemoMerchantQueuePage'), 'DemoMerchantQueuePage');
+const DemoMerchantProductsPage = lazyNamed(() => import('../demo/merchant/DemoMerchantProductsPage'), 'DemoMerchantProductsPage');
+const DemoMerchantFeedbackPage = lazyNamed(() => import('../demo/merchant/DemoMerchantFeedbackPage'), 'DemoMerchantFeedbackPage');
+const DemoMerchantProfilePage = lazyNamed(() => import('../demo/merchant/DemoMerchantProfilePage'), 'DemoMerchantProfilePage');
 const TermsPage = lazyNamed(() => import('../pages/legal/PolicyPages'), 'TermsPage');
 const PrivacyPolicyPage = lazyNamed(() => import('../pages/legal/PolicyPages'), 'PrivacyPolicyPage');
 const BrokeragePolicyPage = lazyNamed(() => import('../pages/legal/PolicyPages'), 'BrokeragePolicyPage');
@@ -99,6 +113,23 @@ export const AppRoutes: React.FC = () => {
       <Route path="/privacy" element={<PrivacyPolicyPage />} />
       <Route path="/brokerage-policy" element={<BrokeragePolicyPage />} />
       <Route path="/shop-owner-agreement" element={<ShopOwnerAgreementPage />} />
+
+      {/* Public No-Sign-In Demo Experience */}
+      <Route path="/demo" element={<DemoLayout />}>
+        <Route index element={<DemoShopPage />} />
+        <Route path="shop" element={<DemoShopPage />} />
+        <Route path="cart" element={<DemoCartPage />} />
+        <Route path="checkout" element={<DemoCheckoutPage />} />
+        <Route path="orders" element={<DemoOrdersPage />} />
+        <Route path="orders/:orderId" element={<DemoOrdersPage />} />
+        <Route path="merchant" element={<DemoMerchantDashboardPage />} />
+        <Route path="merchant/orders" element={<DemoMerchantOrdersPage />} />
+        <Route path="merchant/slots" element={<DemoMerchantSlotsPage />} />
+        <Route path="merchant/queue" element={<DemoMerchantQueuePage />} />
+        <Route path="merchant/products" element={<DemoMerchantProductsPage />} />
+        <Route path="merchant/feedback" element={<DemoMerchantFeedbackPage />} />
+        <Route path="merchant/profile" element={<DemoMerchantProfilePage />} />
+      </Route>
 
       {/* Protected Customer Routes */}
       <Route element={<ProtectedRoute allowedRoles={['CUSTOMER']} />}>

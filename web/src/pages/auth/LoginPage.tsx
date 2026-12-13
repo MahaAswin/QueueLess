@@ -548,6 +548,53 @@ export const LoginPage: React.FC = () => {
         </Link>
       </div>
 
+      <div
+        style={{
+          marginTop: 18,
+          padding: '12px 14px',
+          borderRadius: 'var(--radius-md)',
+          backgroundColor: '#F0FDF4',
+          border: '1px solid #BBF7D0',
+          textAlign: 'center',
+        }}
+      >
+        <div style={{ fontSize: 12.5, color: 'var(--color-text-muted)', marginBottom: 6 }}>
+          Explore shops, browse products, and experience ordering without creating an account.
+        </div>
+        <div style={{ display: 'flex', justifyContent: 'center', gap: 14, flexWrap: 'wrap' }}>
+          <Link
+            to="/demo"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 5,
+              fontSize: 13,
+              fontWeight: 800,
+              color: 'var(--color-primary)',
+              textDecoration: 'none',
+            }}
+          >
+            <span>Explore as Customer</span>
+            <ArrowRight size={13} />
+          </Link>
+          <Link
+            to="/demo/merchant"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 5,
+              fontSize: 13,
+              fontWeight: 800,
+              color: '#B45309',
+              textDecoration: 'none',
+            }}
+          >
+            <span>Explore as Shop Owner</span>
+            <ArrowRight size={13} />
+          </Link>
+        </div>
+      </div>
+
       {/* Relevant Separate Pop-Up Error Modal */}
       <AuthErrorModal
         isOpen={errorModal.isOpen}
