@@ -1783,23 +1783,25 @@ export const CustomerHomePage: React.FC = () => {
                       <Store size={22} />
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-                      <span
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: 4,
-                          fontSize: 12,
-                          fontWeight: 700,
-                          color: '#B45309',
-                          backgroundColor: '#FFFBEB',
-                          border: '1px solid #FDE68A',
-                          padding: '3px 8px',
-                          borderRadius: 'var(--radius-full)',
-                        }}
-                      >
-                        <Star size={12} fill="#F59E0B" color="#F59E0B" />
-                        <span>{(shop.rating ?? 5.0).toFixed(1)}</span>
-                      </span>
+                      {(shop.reviewCount ?? 0) > 0 && shop.rating != null && (
+                        <span
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 4,
+                            fontSize: 12,
+                            fontWeight: 700,
+                            color: '#B45309',
+                            backgroundColor: '#FFFBEB',
+                            border: '1px solid #FDE68A',
+                            padding: '3px 8px',
+                            borderRadius: 'var(--radius-full)',
+                          }}
+                        >
+                          <Star size={12} fill="#F59E0B" color="#F59E0B" />
+                          <span>{shop.rating.toFixed(1)}</span>
+                        </span>
+                      )}
                       <Badge variant="neutral">{CATEGORY_LABELS[shop.category] || shop.category}</Badge>
                     </div>
                   </div>

@@ -14,6 +14,7 @@ export interface LoadingStateSnapshot {
 
 class LoadingTracker {
   private activeCount = 0;
+  private activeRequestIds: Set<string> = new Set();
   private status: LoadingStatus = 'idle';
   private progress = 0;
   private elapsedSeconds = 0;
@@ -51,6 +52,23 @@ class LoadingTracker {
         // Safe fail
       }
     });
+  }
+
+  public startRequest(requestId: string) {
+    if (this.activeRequestIds.has(requestId)) {
+      return;
+    }
+    this.activeRequestIds.add(requestId);
+    this.start();
+  }
+
+  public stopRequest(requestId?: string) {
+    if (requestId) {
+      if (!this.activeRequestIds.delete(requestId)) {
+        return;
+      }
+    }
+    this.stop();
   }
 
   public start() {
@@ -146,6 +164,7 @@ class LoadingTracker {
     clearTimeout(this.slowTimer);
     clearTimeout(this.coldStartTimer);
     clearTimeout(this.successTimer);
+    this.activeRequestIds.clear();
     this.activeCount = 0;
     this.status = 'idle';
     this.progress = 0;

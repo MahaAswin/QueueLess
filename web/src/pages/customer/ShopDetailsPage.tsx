@@ -1,6 +1,9 @@
 import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { ProductImage } from '../../components/ui/ProductImage';
+import { ShopReviewsModal } from '../../components/shop/ShopReviewsModal';
+import { reviewService, type OrderReviewItem } from '../../services/reviewService';
+import { formatRelativeTime } from '../../utils/formatters';
 import {
   Store,
   MapPin,
@@ -111,6 +114,27 @@ export const ShopDetailsPage: React.FC = () => {
   const [shop, setShop] = useState<Shop | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
   const [cart, setCart] = useState<Cart | null>(null);
+  const [reviews, setReviews] = useState<OrderReviewItem[]>([]);
+  const [reviewsModalOpen, setReviewsModalOpen] = useState(false);
+
+  useEffect(() => {
+    if (!shop?.id || shop.showReviewsPublicly === false || (shop.reviewCount ?? 0) <= 0) {
+      setReviews([]);
+      return;
+    }
+    let cancelled = false;
+    reviewService
+      .getShopReviews(shop.id)
+      .then((data) => {
+        if (!cancelled) setReviews(data || []);
+      })
+      .catch(() => {
+        if (!cancelled) setReviews([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [shop?.id, shop?.reviewCount]);
 
   // Status States
   const [loading, setLoading] = useState(true);
@@ -543,26 +567,31 @@ export const ShopDetailsPage: React.FC = () => {
                 <Badge variant={isShopActive ? 'success' : shop.status === 'SUSPENDED' ? 'error' : 'warning'}>
                   {isShopActive ? 'Express Pickup Open' : shop.status === 'SUSPENDED' ? 'Suspended' : shop.status}
                 </Badge>
-                <span
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 5,
-                    fontSize: 12.5,
-                    fontWeight: 700,
-                    padding: '4px 10px',
-                    borderRadius: 'var(--radius-full)',
-                    backgroundColor: '#FFFBEB',
-                    color: '#B45309',
-                    border: '1px solid #FDE68A',
-                  }}
-                >
-                  <Star size={13} fill="#F59E0B" color="#F59E0B" />
-                  <span>{(shop.rating ?? 5.0).toFixed(1)}</span>
-                  <span style={{ fontWeight: 500, color: '#92400E' }}>
-                    ({shop.reviewCount ?? 0} {(shop.reviewCount ?? 0) === 1 ? 'review' : 'reviews'})
-                  </span>
-                </span>
+                {(shop.reviewCount ?? 0) > 0 && shop.rating != null && (
+                  <button
+                    type="button"
+                    onClick={() => setReviewsModalOpen(true)}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 5,
+                      fontSize: 12.5,
+                      fontWeight: 700,
+                      padding: '4px 10px',
+                      borderRadius: 'var(--radius-full)',
+                      backgroundColor: '#FFFBEB',
+                      color: '#B45309',
+                      border: '1px solid #FDE68A',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <Star size={13} fill="#F59E0B" color="#F59E0B" />
+                    <span>{shop.rating.toFixed(1)}</span>
+                    <span style={{ fontWeight: 500, color: '#92400E' }}>
+                      ({shop.reviewCount} {shop.reviewCount === 1 ? 'review' : 'reviews'})
+                    </span>
+                  </button>
+                )}
                 {(shop.suspensionCount ?? 0) > 0 && (
                   <Badge variant="error">
                     {shop.suspensionCount} Prior Suspension{shop.suspensionCount === 1 ? '' : 's'}
@@ -856,6 +885,129 @@ export const ShopDetailsPage: React.FC = () => {
           </div>
         )}
       </section>
+
+      {/* 4B. CUSTOMER REVIEWS & FEEDBACK (Only displayed when shop has reviews) */}
+      {reviews.length > 0 && (
+        <section
+          className="card"
+          style={{
+            padding: '24px',
+            borderRadius: 'var(--radius-xl)',
+            backgroundColor: 'var(--color-surface)',
+            border: '1px solid var(--color-border)',
+          }}
+        >
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 12,
+              flexWrap: 'wrap',
+              marginBottom: 16,
+            }}
+          >
+            <div>
+              <h2 style={{ fontSize: 19, fontWeight: 800, color: 'var(--color-text-main)', margin: '0 0 4px' }}>
+                Customer Reviews &amp; Feedback
+              </h2>
+              <p style={{ fontSize: 13, color: 'var(--color-text-muted)', margin: 0 }}>
+                Verified ratings from customers who completed pickup orders
+              </p>
+            </div>
+
+            {shop.rating != null && (
+              <div
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  padding: '6px 12px',
+                  borderRadius: 'var(--radius-full)',
+                  backgroundColor: '#FFFBEB',
+                  border: '1px solid #FDE68A',
+                  color: '#B45309',
+                  fontSize: 13.5,
+                  fontWeight: 800,
+                }}
+              >
+                <Star size={15} fill="#F59E0B" color="#F59E0B" />
+                <span>{shop.rating.toFixed(1)} / 5.0</span>
+                <span style={{ fontWeight: 600, color: '#92400E' }}>
+                  ({shop.reviewCount ?? reviews.length})
+                </span>
+              </div>
+            )}
+          </div>
+
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))',
+              gap: 14,
+            }}
+          >
+            {reviews.slice(0, 6).map((rev) => (
+              <div
+                key={rev.id}
+                style={{
+                  padding: '14px 16px',
+                  borderRadius: 14,
+                  backgroundColor: '#FFFDF9',
+                  border: '1px solid var(--color-border)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 6,
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                  <span style={{ fontSize: 13.5, fontWeight: 700, color: '#0F172A' }}>
+                    {rev.customerName || 'Customer'}
+                  </span>
+                  <span style={{ fontSize: 11.5, color: 'var(--color-text-muted)' }}>
+                    {formatRelativeTime(rev.createdAt)}
+                  </span>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <Star
+                      key={star}
+                      size={13}
+                      fill={star <= rev.rating ? '#F59E0B' : 'none'}
+                      color={star <= rev.rating ? '#F59E0B' : '#CBD5E1'}
+                    />
+                  ))}
+                  <span style={{ marginLeft: 5, fontSize: 12, fontWeight: 700, color: '#B45309' }}>
+                    {rev.rating}/5
+                  </span>
+                </div>
+                {rev.comment && (
+                  <p style={{ margin: '2px 0 0', fontSize: 13, color: '#334155', lineHeight: 1.45 }}>
+                    {rev.comment}
+                  </p>
+                )}
+              </div>
+            ))}
+          </div>
+
+          {reviews.length > 6 && (
+            <div style={{ marginTop: 14, textAlign: 'right' }}>
+              <Button variant="outline" size="sm" onClick={() => setReviewsModalOpen(true)}>
+                View All {reviews.length} Reviews
+              </Button>
+            </div>
+          )}
+        </section>
+      )}
+
+      <ShopReviewsModal
+        shopId={shop.id}
+        shopName={shopName}
+        rating={shop.rating}
+        reviewCount={shop.reviewCount}
+        isOpen={reviewsModalOpen}
+        onClose={() => setReviewsModalOpen(false)}
+      />
 
       {/* 5. ADD-TO-CART GREEN NOTIFICATION (with Undo, View Cart, Dismiss X, 5s Auto-dismiss) */}
       {showCartNotification && cart && (

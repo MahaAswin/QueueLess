@@ -130,6 +130,10 @@ public class Shop {
     @Column(name = "rating_sum", nullable = false, columnDefinition = "integer default 0")
     private int ratingSum = 0;
 
+    @Builder.Default
+    @Column(name = "show_reviews_publicly", nullable = false, columnDefinition = "BOOLEAN DEFAULT TRUE")
+    private boolean showReviewsPublicly = true;
+
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
 

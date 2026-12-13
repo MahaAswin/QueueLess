@@ -72,6 +72,20 @@ export const OrderDetailPage: React.FC = () => {
 
   const [payingBrokerage, setPayingBrokerage] = useState(false);
   const [brokerageMessage, setBrokerageMessage] = useState<string | null>(null);
+  const [showReviewModal, setShowReviewModal] = useState(false);
+
+  const isCompletedOrder = order?.status === 'COMPLETED' || order?.status === 'COLLECTED';
+  useEffect(() => {
+    if (
+      order &&
+      isCompletedOrder &&
+      !order.reviewSubmitted &&
+      !order.reviewSkipped &&
+      !localStorage.getItem(`queueless_review_handled_${order.id}`)
+    ) {
+      setShowReviewModal(true);
+    }
+  }, [order, isCompletedOrder]);
 
   const handlePayCustomerBrokerage = async () => {
     if (!order) return;
@@ -149,21 +163,6 @@ export const OrderDetailPage: React.FC = () => {
       </div>
     );
   }
-
-  const [showReviewModal, setShowReviewModal] = useState(false);
-
-  const isCompletedOrder = order?.status === 'COMPLETED' || order?.status === 'COLLECTED';
-  useEffect(() => {
-    if (
-      order &&
-      isCompletedOrder &&
-      !order.reviewSubmitted &&
-      !order.reviewSkipped &&
-      !localStorage.getItem(`queueless_review_handled_${order.id}`)
-    ) {
-      setShowReviewModal(true);
-    }
-  }, [order, isCompletedOrder]);
 
   const meta = getOrderStatusMeta(order.status);
   const canCancel = order.status === 'PENDING' || order.status === 'CONFIRMED';

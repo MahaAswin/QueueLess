@@ -43,7 +43,9 @@ public class OrderReviewController {
     }
 
     @GetMapping("/api/shops/{shopId}/reviews")
-    public ResponseEntity<List<OrderReviewResponse>> getShopReviews(@PathVariable UUID shopId) {
-        return ResponseEntity.ok(orderReviewService.getShopReviews(shopId));
+    public ResponseEntity<List<OrderReviewResponse>> getShopReviews(
+            @PathVariable UUID shopId,
+            Authentication authentication) {
+        return ResponseEntity.ok(orderReviewService.getShopReviews(shopId, authentication));
     }
 }

@@ -71,6 +71,20 @@ export const LoginPage: React.FC = () => {
       setOtpCooldown(state.cooldownSeconds || 60);
       setAuthStep('OTP_VERIFICATION');
     }
+    try {
+      const expiredMsg = sessionStorage.getItem('queueless_session_expired_msg');
+      if (expiredMsg) {
+        sessionStorage.removeItem('queueless_session_expired_msg');
+        setErrorModal({
+          isOpen: true,
+          category: 'INVALID_CREDENTIALS',
+          title: 'Session Expired',
+          message: expiredMsg,
+        });
+      }
+    } catch {
+      // Ignore storage errors
+    }
   }, [location.state]);
 
   useEffect(() => {

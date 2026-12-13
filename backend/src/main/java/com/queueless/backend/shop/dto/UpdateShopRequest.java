@@ -53,6 +53,7 @@ public class UpdateShopRequest {
     private LocalTime closingTime;
 
     private ShopStatus status;
+    private Boolean showReviewsPublicly;
 
     public void setPhone(String phone) {
         this.phone = phone != null ? phone.replaceAll("[\\s\\-\\(\\)]", "") : null;

@@ -51,6 +51,7 @@ public class ShopResponse {
     private int suspensionCount;
     private Double rating;
     private int reviewCount;
+    private boolean showReviewsPublicly;
     private Instant createdAt;
     private Instant updatedAt;
 
@@ -79,14 +80,16 @@ public class ShopResponse {
                 .status(shop.getStatus())
                 .validComplaintCount(shop.getValidComplaintCount())
                 .suspensionCount(shop.getSuspensionCount())
-                .rating(shop.getRating() != null ? shop.getRating() : 5.0)
+                .rating(shop.getReviewCount() > 0 ? shop.getRating() : null)
                 .reviewCount(shop.getReviewCount())
+                .showReviewsPublicly(shop.isShowReviewsPublicly())
                 .createdAt(shop.getCreatedAt())
                 .updatedAt(shop.getUpdatedAt())
                 .build();
     }
 
     public static ShopResponse fromPublicEntity(Shop shop) {
+        boolean publicReviewsVisible = shop.isShowReviewsPublicly();
         return ShopResponse.builder()
                 .id(shop.getId())
                 .owner(UserResponse.fromEntity(shop.getOwner()))
@@ -105,8 +108,9 @@ public class ShopResponse {
                 .status(shop.getStatus())
                 .validComplaintCount(shop.getValidComplaintCount())
                 .suspensionCount(shop.getSuspensionCount())
-                .rating(shop.getRating() != null ? shop.getRating() : 5.0)
-                .reviewCount(shop.getReviewCount())
+                .rating(publicReviewsVisible && shop.getReviewCount() > 0 ? shop.getRating() : null)
+                .reviewCount(publicReviewsVisible ? shop.getReviewCount() : 0)
+                .showReviewsPublicly(publicReviewsVisible)
                 .createdAt(shop.getCreatedAt())
                 .updatedAt(shop.getUpdatedAt())
                 .build();

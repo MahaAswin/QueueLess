@@ -141,6 +141,9 @@ public class ShopService {
             }
             shop.setStatus(request.getStatus());
         }
+        if (request.getShowReviewsPublicly() != null) {
+            shop.setShowReviewsPublicly(request.getShowReviewsPublicly());
+        }
 
         Shop updatedShop = shopRepository.save(shop);
         return ShopResponse.fromEntity(updatedShop);

@@ -31,6 +31,7 @@ export const useShopOwnerProfile = () => {
   const [openingTime, setOpeningTime] = useState('09:00');
   const [closingTime, setClosingTime] = useState('21:00');
   const [status, setStatus] = useState<ShopStatus>('ACTIVE');
+  const [showReviewsPublicly, setShowReviewsPublicly] = useState<boolean>(true);
   const [imageUrl, setImageUrl] = useState<string | undefined>(undefined);
   const [uploadingImage, setUploadingImage] = useState(false);
 
@@ -83,6 +84,7 @@ export const useShopOwnerProfile = () => {
       setOpeningTime('09:00');
       setClosingTime('21:00');
       setStatus('ACTIVE');
+      setShowReviewsPublicly(true);
       return;
     }
 
@@ -97,6 +99,7 @@ export const useShopOwnerProfile = () => {
     setOpeningTime(shop.openingTime ? shop.openingTime.slice(0, 5) : '09:00');
     setClosingTime(shop.closingTime ? shop.closingTime.slice(0, 5) : '21:00');
     setStatus(shop.status || 'ACTIVE');
+    setShowReviewsPublicly(shop.showReviewsPublicly !== false);
     setImageUrl(shop.imageUrl);
   }, []);
 
@@ -155,6 +158,7 @@ export const useShopOwnerProfile = () => {
     const initialOpen = selectedShop.openingTime ? selectedShop.openingTime.slice(0, 5) : '09:00';
     const initialClose = selectedShop.closingTime ? selectedShop.closingTime.slice(0, 5) : '21:00';
     const initialStatus = selectedShop.status || 'ACTIVE';
+    const initialShowReviews = selectedShop.showReviewsPublicly !== false;
 
     return (
       shopName !== initialName ||
@@ -167,7 +171,8 @@ export const useShopOwnerProfile = () => {
       longitude !== initialLng ||
       openingTime !== initialOpen ||
       closingTime !== initialClose ||
-      status !== initialStatus
+      status !== initialStatus ||
+      showReviewsPublicly !== initialShowReviews
     );
   }, [
     selectedShop,
@@ -182,6 +187,7 @@ export const useShopOwnerProfile = () => {
     openingTime,
     closingTime,
     status,
+    showReviewsPublicly,
   ]);
 
   // Reset form to loaded values
@@ -236,6 +242,7 @@ export const useShopOwnerProfile = () => {
         openingTime: formattedOpen,
         closingTime: formattedClose,
         status,
+        showReviewsPublicly,
       };
 
       const updated = await shopService.updateShop(selectedShop.id, payload);
@@ -307,6 +314,8 @@ export const useShopOwnerProfile = () => {
       setClosingTime,
       status,
       setStatus,
+      showReviewsPublicly,
+      setShowReviewsPublicly,
       imageUrl,
     },
     handleUploadImage,

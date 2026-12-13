@@ -18,62 +18,37 @@ import { OrderStatusSummaryWidget } from './components/OrderStatusSummaryWidget'
 import { PickupSlotsWidget } from './components/PickupSlotsWidget';
 import { RecentOrdersWidget } from './components/RecentOrdersWidget';
 import { QuickActionsWidget } from './components/QuickActionsWidget';
-import { ShopDashboardSkeleton } from './components/ShopDashboardSkeleton';
 import { Button } from '../../components/ui/Button';
 import { ErrorState } from '../../components/feedback/ErrorState';
 
 export const ShopDashboard: React.FC = () => {
   const { user } = useAuth();
   const {
-    data,
+    shops,
     activeShop,
     setActiveShop,
+    shopsLoading,
+    shopsError,
+    recentOrders,
+    totalOrdersCount,
+    ordersLoading,
+    ordersError,
+    pickupSlots,
+    slotsLoading,
+    slotsError,
+    statusBreakdown,
+    queueMetrics,
     loading,
-    error,
     actionLoadingId,
     handleConfirmOrder,
     handleStartPreparing,
     handleMarkReady,
     handleRejectOrder,
+    refetchShops,
+    refetchOrders,
+    refetchSlots,
     refetch,
   } = useShopOwnerDashboard();
-
-  if (loading && !data) {
-    return <ShopDashboardSkeleton />;
-  }
-
-  if (error && !data) {
-    return (
-      <div style={{ padding: '40px 0' }}>
-        <ErrorState message={error} onRetry={refetch} />
-      </div>
-    );
-  }
-
-  const shops = data?.shops || [];
-  const orders = data?.orders || [];
-  const recentOrders = data?.recentOrders || [];
-  const pickupSlots = data?.pickupSlots || [];
-  const queueMetrics = data?.queueMetrics || {
-    waitingConfirmation: 0,
-    inPreparation: 0,
-    readyAtCounter: 0,
-    totalInQueue: 0,
-    activeSlotsCount: 0,
-    pendingSlotsCount: 0,
-  };
-  const statusBreakdown = data?.statusBreakdown || {
-    PENDING: 0,
-    AWAITING_BROKERAGE: 0,
-    CONFIRMED: 0,
-    ACCEPTED: 0,
-    PREPARING: 0,
-    READY_FOR_PICKUP: 0,
-    COLLECTED: 0,
-    COMPLETED: 0,
-    CANCELLED: 0,
-    REJECTED: 0,
-  };
 
   const pendingCount = statusBreakdown.PENDING || 0;
   const preparingCount =
@@ -81,7 +56,7 @@ export const ShopDashboard: React.FC = () => {
     (statusBreakdown.ACCEPTED || 0) +
     (statusBreakdown.PREPARING || 0);
   const readyCount = statusBreakdown.READY_FOR_PICKUP || 0;
-  const totalOrders = data?.totalOrdersCount || orders.length;
+  const totalOrders = totalOrdersCount;
 
   return (
     <div>
@@ -133,51 +108,65 @@ export const ShopDashboard: React.FC = () => {
       </div>
 
       {/* Shop Information & Context Card */}
-      <ShopSummaryCard
-        shop={activeShop}
-        allShops={shops}
-        onSelectShop={setActiveShop}
-        loading={loading}
-      />
+      {shopsError && !shopsLoading ? (
+        <div style={{ marginBottom: 24 }}>
+          <ErrorState title="Unable to load shop profile" message={shopsError} onRetry={() => { void refetchShops(); }} />
+        </div>
+      ) : (
+        <ShopSummaryCard
+          shop={activeShop}
+          allShops={shops}
+          onSelectShop={setActiveShop}
+          loading={shopsLoading}
+        />
+      )}
 
-      {/* High-Level Metrics Row */}
-      <div className="grid-4" style={{ marginBottom: 24 }}>
-        <MetricCard
-          label="Total Orders"
-          value={totalOrders}
-          subtext="Lifetime received"
-          icon={<ShoppingBag size={22} />}
-          variant="primary"
-          loading={loading}
-        />
-        <MetricCard
-          label="Pending Acceptance"
-          value={pendingCount}
-          subtext={pendingCount > 0 ? 'Requires immediate action' : 'All confirmed'}
-          icon={<Clock size={22} />}
-          variant={pendingCount > 0 ? 'warning' : 'neutral'}
-          loading={loading}
-        />
-        <MetricCard
-          label="In Preparation"
-          value={preparingCount}
-          subtext="Being packed for pickup"
-          icon={<ChefHat size={22} />}
-          variant="info"
-          loading={loading}
-        />
-        <MetricCard
-          label="Ready at Counter"
-          value={readyCount}
-          subtext="Awaiting customer QR scan"
-          icon={<CheckCircle2 size={22} />}
-          variant={readyCount > 0 ? 'success' : 'neutral'}
-          loading={loading}
-        />
-      </div>
+      {/* High-Level Metrics & Queue (Order-dependent sections) */}
+      {ordersError && !ordersLoading ? (
+        <div style={{ marginBottom: 24 }}>
+          <ErrorState title="Unable to load store orders" message={ordersError} onRetry={() => { void refetchOrders(); }} />
+        </div>
+      ) : (
+        <>
+          <div className="grid-4" style={{ marginBottom: 24 }}>
+            <MetricCard
+              label="Total Orders"
+              value={totalOrders}
+              subtext="Lifetime received"
+              icon={<ShoppingBag size={22} />}
+              variant="primary"
+              loading={ordersLoading}
+            />
+            <MetricCard
+              label="Pending Acceptance"
+              value={pendingCount}
+              subtext={pendingCount > 0 ? 'Requires immediate action' : 'All confirmed'}
+              icon={<Clock size={22} />}
+              variant={pendingCount > 0 ? 'warning' : 'neutral'}
+              loading={ordersLoading}
+            />
+            <MetricCard
+              label="In Preparation"
+              value={preparingCount}
+              subtext="Being packed for pickup"
+              icon={<ChefHat size={22} />}
+              variant="info"
+              loading={ordersLoading}
+            />
+            <MetricCard
+              label="Ready at Counter"
+              value={readyCount}
+              subtext="Awaiting customer OTP verification"
+              icon={<CheckCircle2 size={22} />}
+              variant={readyCount > 0 ? 'success' : 'neutral'}
+              loading={ordersLoading}
+            />
+          </div>
 
-      {/* Express Pickup Queue Visualizer */}
-      <QueueSummaryWidget metrics={queueMetrics} loading={loading} />
+          {/* Express Pickup Queue Visualizer */}
+          <QueueSummaryWidget metrics={queueMetrics} loading={ordersLoading || slotsLoading} />
+        </>
+      )}
 
       {/* Quick Operational Actions */}
       <QuickActionsWidget />
@@ -192,24 +181,34 @@ export const ShopDashboard: React.FC = () => {
       >
         {/* Left Column: Recent Live Orders Table */}
         <div style={{ gridColumn: 'span 2' }}>
-          <RecentOrdersWidget
-            orders={recentOrders}
-            loading={loading}
-            actionLoadingId={actionLoadingId}
-            onConfirmOrder={handleConfirmOrder}
-            onStartPreparing={handleStartPreparing}
-            onMarkReady={handleMarkReady}
-            onRejectOrder={handleRejectOrder}
-          />
+          {ordersError && !ordersLoading ? (
+            <ErrorState title="Orders unavailable" message={ordersError} onRetry={() => { void refetchOrders(); }} />
+          ) : (
+            <RecentOrdersWidget
+              orders={recentOrders}
+              loading={ordersLoading}
+              actionLoadingId={actionLoadingId}
+              onConfirmOrder={handleConfirmOrder}
+              onStartPreparing={handleStartPreparing}
+              onMarkReady={handleMarkReady}
+              onRejectOrder={handleRejectOrder}
+            />
+          )}
         </div>
 
         {/* Right Column: Status Breakdown + Pickup Slots Schedule */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-          <OrderStatusSummaryWidget
-            statusBreakdown={statusBreakdown}
-            loading={loading}
-          />
-          <PickupSlotsWidget slots={pickupSlots} loading={loading} />
+          {!ordersError && (
+            <OrderStatusSummaryWidget
+              statusBreakdown={statusBreakdown}
+              loading={ordersLoading}
+            />
+          )}
+          {slotsError && !slotsLoading ? (
+            <ErrorState title="Pickup slots unavailable" message={slotsError} onRetry={() => { void refetchSlots(); }} />
+          ) : (
+            <PickupSlotsWidget slots={pickupSlots} loading={slotsLoading} />
+          )}
         </div>
       </div>
     </div>

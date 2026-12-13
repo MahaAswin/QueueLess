@@ -10,6 +10,7 @@ import com.queueless.backend.shop.Shop;
 import com.queueless.backend.shop.ShopRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -93,7 +94,24 @@ public class OrderReviewService {
     }
 
     @Transactional(readOnly = true)
-    public List<OrderReviewResponse> getShopReviews(UUID shopId) {
+    public List<OrderReviewResponse> getShopReviews(UUID shopId, Authentication authentication) {
+        Shop shop = shopRepository.findById(shopId).orElse(null);
+        if (shop == null) {
+            return List.of();
+        }
+        if (!shop.isShowReviewsPublicly()) {
+            boolean isOwnerOrAdmin = false;
+            if (authentication != null && authentication.isAuthenticated()) {
+                String callerEmail = authentication.getName();
+                boolean isOwner = shop.getOwner() != null && shop.getOwner().getEmail().equalsIgnoreCase(callerEmail);
+                boolean isAdmin = authentication.getAuthorities().stream()
+                        .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
+                isOwnerOrAdmin = isOwner || isAdmin;
+            }
+            if (!isOwnerOrAdmin) {
+                return List.of();
+            }
+        }
         return orderReviewRepository.findTop20ByShopIdOrderByCreatedAtDesc(shopId)
                 .stream()
                 .map(OrderReviewResponse::fromEntity)

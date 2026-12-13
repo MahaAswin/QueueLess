@@ -7,6 +7,7 @@ import { ShopInformationForm } from './components/ShopInformationForm';
 import { OperatingHoursCard } from './components/OperatingHoursCard';
 import { CreateOutletModal } from './components/CreateOutletModal';
 import { ShopProfileSkeleton } from './components/ShopProfileSkeleton';
+import { ShopReviewsModal } from '../../components/shop/ShopReviewsModal';
 import { Button } from '../../components/ui/Button';
 import { ErrorState } from '../../components/feedback/ErrorState';
 
@@ -32,6 +33,7 @@ export const ShopProfilePage: React.FC = () => {
   } = useShopOwnerProfile();
 
   const [createModalOpen, setCreateModalOpen] = useState(false);
+  const [reviewsModalOpen, setReviewsModalOpen] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
 
   useEffect(() => {
@@ -66,8 +68,8 @@ export const ShopProfilePage: React.FC = () => {
             </h1>
             {shops.length > 0 && (() => {
               const activeShop = shops.find((s) => s.id === selectedShopId) || shops[0];
-              const ratingVal = activeShop?.rating ?? 5.0;
               const reviewsVal = activeShop?.reviewCount ?? 0;
+              if (reviewsVal <= 0 || activeShop?.rating == null) return null;
               return (
                 <span
                   style={{
@@ -84,7 +86,7 @@ export const ShopProfilePage: React.FC = () => {
                   }}
                 >
                   <Star size={14} fill="#F59E0B" color="#F59E0B" />
-                  <span>{ratingVal.toFixed(1)} / 5.0</span>
+                  <span>{activeShop.rating.toFixed(1)} / 5.0</span>
                   <span style={{ fontWeight: 500, color: '#92400E' }}>
                     ({reviewsVal} {reviewsVal === 1 ? 'review' : 'reviews'})
                   </span>
@@ -97,14 +99,31 @@ export const ShopProfilePage: React.FC = () => {
           </p>
         </div>
 
-        <Button
-          variant="secondary"
-          size="md"
-          onClick={() => setCreateModalOpen(true)}
-          icon={<Plus size={16} />}
-        >
-          Add New Outlet
-        </Button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          {shops.length > 0 && (() => {
+            const activeShop = shops.find((s) => s.id === selectedShopId) || shops[0];
+            const reviewsVal = activeShop?.reviewCount ?? 0;
+            return (
+              <Button
+                variant="outline"
+                size="md"
+                onClick={() => setReviewsModalOpen(true)}
+                icon={<Star size={16} fill="#F59E0B" color="#F59E0B" />}
+              >
+                Customer Reviews{reviewsVal > 0 ? ` (${reviewsVal})` : ''}
+              </Button>
+            );
+          })()}
+
+          <Button
+            variant="secondary"
+            size="md"
+            onClick={() => setCreateModalOpen(true)}
+            icon={<Plus size={16} />}
+          >
+            Add New Outlet
+          </Button>
+        </div>
       </div>
 
       {/* Main View State Handling */}
@@ -286,6 +305,8 @@ export const ShopProfilePage: React.FC = () => {
               onClosingTimeChange={formState.setClosingTime}
               status={formState.status}
               onStatusChange={formState.setStatus}
+              showReviewsPublicly={formState.showReviewsPublicly}
+              onShowReviewsPubliclyChange={formState.setShowReviewsPublicly}
               disabled={saving}
             />
 
@@ -347,6 +368,21 @@ export const ShopProfilePage: React.FC = () => {
         onSubmit={createNewShop}
         loading={saving}
       />
+
+      {/* Shop Reviews Modal */}
+      {shops.length > 0 && (() => {
+        const activeShop = shops.find((s) => s.id === selectedShopId) || shops[0];
+        return (
+          <ShopReviewsModal
+            shopId={activeShop.id}
+            shopName={activeShop.shopName || activeShop.name}
+            rating={activeShop.rating}
+            reviewCount={activeShop.reviewCount}
+            isOpen={reviewsModalOpen}
+            onClose={() => setReviewsModalOpen(false)}
+          />
+        );
+      })()}
     </div>
   );
 };

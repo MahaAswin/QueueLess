@@ -1,5 +1,5 @@
 import React from 'react';
-import { Clock, Activity, AlertCircle } from 'lucide-react';
+import { Clock, Activity, AlertCircle, Star } from 'lucide-react';
 import {
   SHOP_STATUS_META,
   type ShopStatus,
@@ -12,6 +12,8 @@ interface OperatingHoursCardProps {
   onClosingTimeChange: (val: string) => void;
   status: ShopStatus;
   onStatusChange: (status: ShopStatus) => void;
+  showReviewsPublicly: boolean;
+  onShowReviewsPubliclyChange: (visible: boolean) => void;
   disabled?: boolean;
 }
 
@@ -22,6 +24,8 @@ export const OperatingHoursCard: React.FC<OperatingHoursCardProps> = ({
   onClosingTimeChange,
   status,
   onStatusChange,
+  showReviewsPublicly,
+  onShowReviewsPubliclyChange,
   disabled = false,
 }) => {
   const isTimeInvalid = openingTime && closingTime && openingTime >= closingTime;
@@ -174,6 +178,74 @@ export const OperatingHoursCard: React.FC<OperatingHoursCardProps> = ({
 
           <div style={{ fontSize: 12, color: 'var(--color-text-muted)', lineHeight: 1.4 }}>
             {currentStatusMeta.description}
+          </div>
+        </div>
+
+        {/* Public Customer Reviews Visibility Toggle */}
+        <div
+          style={{
+            padding: '14px 18px',
+            borderRadius: 'var(--radius-md)',
+            backgroundColor: 'var(--color-surface-subtle)',
+            border: '1px solid var(--color-border)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 10,
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <Star size={16} fill="#F59E0B" color="#F59E0B" />
+              <span style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--color-text-main)' }}>
+                Public Customer Reviews &amp; Ratings
+              </span>
+            </div>
+
+            <div style={{ display: 'flex', gap: 6 }}>
+              <button
+                type="button"
+                disabled={disabled}
+                onClick={() => onShowReviewsPubliclyChange(true)}
+                style={{
+                  padding: '6px 14px',
+                  borderRadius: 'var(--radius-full)',
+                  fontSize: 12,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  border: '1px solid',
+                  backgroundColor: showReviewsPublicly ? 'var(--color-success-bg)' : 'var(--color-surface)',
+                  borderColor: showReviewsPublicly ? 'var(--color-success)' : 'var(--color-border)',
+                  color: showReviewsPublicly ? 'var(--color-success)' : 'var(--color-text-muted)',
+                }}
+              >
+                ● On (Visible to Customers)
+              </button>
+
+              <button
+                type="button"
+                disabled={disabled}
+                onClick={() => onShowReviewsPubliclyChange(false)}
+                style={{
+                  padding: '6px 14px',
+                  borderRadius: 'var(--radius-full)',
+                  fontSize: 12,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  border: '1px solid',
+                  backgroundColor: 'var(--color-surface)',
+                  borderColor: !showReviewsPublicly ? 'var(--color-text-main)' : 'var(--color-border)',
+                  color: !showReviewsPublicly ? 'var(--color-text-main)' : 'var(--color-text-light)',
+                }}
+              >
+                ○ Off (Hidden)
+              </button>
+            </div>
+          </div>
+
+          <div style={{ fontSize: 12, color: 'var(--color-text-muted)', lineHeight: 1.4 }}>
+            {showReviewsPublicly
+              ? 'Customers can see your shop star rating and written review feedback on your store page.'
+              : 'Customer ratings and written feedback are hidden from public store pages (you can still view them here in your profile).'}
           </div>
         </div>
       </div>

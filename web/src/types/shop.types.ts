@@ -74,6 +74,7 @@ export interface Shop {
   longitude?: number;
   rating?: number;
   reviewCount?: number;
+  showReviewsPublicly?: boolean;
   totalOrdersCount?: number;
   imageUrl?: string;
   ownerId?: string;
@@ -123,6 +124,7 @@ export interface UpdateShopPayload {
   closingTime?: string;
   imageUrl?: string;
   status?: ShopStatus;
+  showReviewsPublicly?: boolean;
   ownerName?: string;
   ownerAadhaarNumber?: string;
   ownerAadhaarImageUrl?: string;

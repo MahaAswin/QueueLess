@@ -329,27 +329,27 @@ export const ShopCard: React.FC<ShopCardProps> = ({ shop, isSelected = false, on
             </h3>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-              <span
-                title={`${(shop.rating ?? 5.0).toFixed(1)} out of 5 stars (${shop.reviewCount ?? 0} reviews)`}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 4,
-                  fontSize: 11.5,
-                  fontWeight: 700,
-                  padding: '3px 8px',
-                  borderRadius: 'var(--radius-full)',
-                  backgroundColor: '#FFFBEB',
-                  color: '#B45309',
-                  border: '1px solid #FDE68A',
-                }}
-              >
-                <Star size={12} fill="#F59E0B" color="#F59E0B" />
-                <span>{(shop.rating ?? 5.0).toFixed(1)}</span>
-                {(shop.reviewCount ?? 0) > 0 && (
+              {(shop.reviewCount ?? 0) > 0 && shop.rating != null && (
+                <span
+                  title={`${shop.rating.toFixed(1)} out of 5 stars (${shop.reviewCount} ${shop.reviewCount === 1 ? 'review' : 'reviews'})`}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 4,
+                    fontSize: 11.5,
+                    fontWeight: 700,
+                    padding: '3px 8px',
+                    borderRadius: 'var(--radius-full)',
+                    backgroundColor: '#FFFBEB',
+                    color: '#B45309',
+                    border: '1px solid #FDE68A',
+                  }}
+                >
+                  <Star size={12} fill="#F59E0B" color="#F59E0B" />
+                  <span>{shop.rating.toFixed(1)}</span>
                   <span style={{ fontWeight: 500, color: '#92400E' }}>({shop.reviewCount})</span>
-                )}
-              </span>
+                </span>
+              )}
 
               {(shop.status === 'SUSPENDED' || (shop.suspensionCount ?? 0) > 0) && (
                 <span

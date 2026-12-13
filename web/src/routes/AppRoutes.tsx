@@ -1,8 +1,6 @@
 import React, { Suspense } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
 import { ProtectedRoute } from './ProtectedRoute';
-import { getRoleHomeRoute } from '../utils/auth';
 
 const lazyNamed = <T extends Record<string, React.ComponentType<any>>>(
   loader: () => Promise<T>,
@@ -83,27 +81,12 @@ const RouteLoader: React.FC = () => (
   </div>
 );
 
-// Root Entry Handler: Displays Hero page for visitors, Dashboard for logged-in users
-const RootRedirect: React.FC = () => {
-  const { user, isAuthenticated, isLoading } = useAuth();
-
-  if (isLoading) {
-    return null;
-  }
-
-  if (isAuthenticated && user) {
-    return <Navigate to={getRoleHomeRoute(user.role)} replace />;
-  }
-
-  return <LandingHeroPage />;
-};
-
 export const AppRoutes: React.FC = () => {
   return (
     <Suspense fallback={<RouteLoader />}>
       <Routes>
-      {/* Root Path */}
-      <Route path="/" element={<RootRedirect />} />
+      {/* Root Path: Always render Landing / Home page (includes Go to Dashboard when signed in) */}
+      <Route path="/" element={<LandingHeroPage />} />
 
       {/* Public Auth Routes */}
       <Route element={<AuthLayout />}>
