@@ -399,6 +399,6 @@ QueueLess was independently built end-to-end by **Maha Aswin**, covering:
 
 ## Copyright
 
-Copyright (c) 2026 QueueLess. All rights reserved.
+Copyright © 2026 QueueLess. All rights reserved.
 
-This repository is publicly available for viewing and portfolio/educational reference. No permission is granted to copy, modify, distribute, sublicense, or commercially use this software without prior written permission from the copyright holder.
+This repository is publicly available for viewing, cloning, and evaluation for portfolio, educational, and recruitment purposes. Any redistribution, modification, sublicensing, or commercial use of this software requires prior written permission from the copyright holder.
