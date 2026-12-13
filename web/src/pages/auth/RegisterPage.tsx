@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { User, Mail, Lock, ArrowRight, AlertCircle, Store, CloudLightning, X, ShieldCheck, Percent } from 'lucide-react';
+import { User, Mail, Lock, ArrowRight, AlertCircle, Store, CloudLightning, X, ShieldCheck, Percent, Sparkles, UserCheck } from 'lucide-react';
 import { TermsModal } from '../../components/terms/TermsModal';
 import { useAuth } from '../../context/AuthContext';
 import { Button } from '../../components/ui/Button';
@@ -622,31 +622,59 @@ export const RegisterPage: React.FC = () => {
 
       <div
         style={{
-          marginTop: 18,
-          padding: '12px 14px',
-          borderRadius: 'var(--radius-md)',
-          backgroundColor: '#F0FDF4',
-          border: '1px solid #BBF7D0',
-          textAlign: 'center',
+          marginTop: 22,
+          padding: '16px 18px',
+          borderRadius: 'var(--radius-xl)',
+          background: 'linear-gradient(135deg, #FFFFFF 0%, #F0FDF4 100%)',
+          border: '1.5px solid #BBF7D0',
+          boxShadow: '0 8px 20px -6px rgba(15, 81, 50, 0.12)',
         }}
       >
-        <div style={{ fontSize: 12.5, color: 'var(--color-text-muted)', marginBottom: 6 }}>
-          Explore shops, browse products, and experience ordering without creating an account.
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 6 }}>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13.5, fontWeight: 800, color: '#0F5132' }}>
+            <Sparkles size={15} color="#16A34A" />
+            <span>Try Interactive Demo</span>
+          </div>
+          <span
+            style={{
+              fontSize: 10,
+              fontWeight: 800,
+              padding: '2px 8px',
+              borderRadius: 9999,
+              backgroundColor: '#FEF3C7',
+              color: '#92400E',
+              border: '1px solid #FCD34D',
+              letterSpacing: '0.4px',
+            }}
+          >
+            NO SIGN-IN
+          </span>
         </div>
-        <div style={{ display: 'flex', justifyContent: 'center', gap: 14, flexWrap: 'wrap' }}>
+
+        <p style={{ fontSize: 12.5, color: 'var(--color-text-muted)', margin: '0 0 12px', lineHeight: 1.45 }}>
+          Explore shops, browse products, and experience ordering without creating an account.
+        </p>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 8 }}>
           <Link
             to="/demo"
             style={{
               display: 'inline-flex',
               alignItems: 'center',
-              gap: 5,
-              fontSize: 13,
-              fontWeight: 800,
-              color: 'var(--color-primary)',
+              justifyContent: 'center',
+              gap: 6,
+              padding: '9px 12px',
+              borderRadius: 'var(--radius-md)',
+              backgroundColor: '#0F5132',
+              color: '#FFFFFF',
+              fontSize: 12.5,
+              fontWeight: 700,
               textDecoration: 'none',
+              boxShadow: '0 2px 6px rgba(15, 81, 50, 0.2)',
             }}
           >
-            <span>Explore as Customer</span>
+            <UserCheck size={14} />
+            <span>Customer Demo</span>
             <ArrowRight size={13} />
           </Link>
           <Link
@@ -654,14 +682,20 @@ export const RegisterPage: React.FC = () => {
             style={{
               display: 'inline-flex',
               alignItems: 'center',
-              gap: 5,
-              fontSize: 13,
-              fontWeight: 800,
-              color: '#B45309',
+              justifyContent: 'center',
+              gap: 6,
+              padding: '9px 12px',
+              borderRadius: 'var(--radius-md)',
+              backgroundColor: '#FFFBEB',
+              color: '#92400E',
+              border: '1.5px solid #F59E0B',
+              fontSize: 12.5,
+              fontWeight: 700,
               textDecoration: 'none',
             }}
           >
-            <span>Explore as Shop Owner</span>
+            <Store size={14} />
+            <span>Shop Owner Demo</span>
             <ArrowRight size={13} />
           </Link>
         </div>
