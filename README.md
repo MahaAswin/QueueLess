@@ -4,7 +4,7 @@
 
 [![Live Website](https://img.shields.io/badge/Live%20Website-Vercel-0F5132?style=flat-square&logo=vercel)](https://queueless-official.vercel.app/)
 [![Interactive Demo](https://img.shields.io/badge/Interactive%20Demo-No%20Sign--In-15803D?style=flat-square)](https://queueless-official.vercel.app/demo)
-[![Android Release](https://img.shields.io/badge/Android%20APK-v1.0.0-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/MahaAswin/QueueLess/releases/download/v1.0.0/QueueLess-v1.0.0.apk)
+[![Android Release](https://img.shields.io/badge/Android%20APK-v1.0.1-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/MahaAswin/QueueLess/releases/download/v1.0.1/QueueLess-v1.0.1.apk)
 [![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.1.0-6DB33F?style=flat-square&logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot)
 [![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-6.0-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
@@ -23,7 +23,8 @@ QueueLess was **independently designed, developed, tested, and deployed** end-to
 | Interactive Customer Demo (No Sign-In) | https://queueless-official.vercel.app/demo |
 | Interactive Shop Owner Demo (No Sign-In) | https://queueless-official.vercel.app/demo/merchant |
 | GitHub Repository | https://github.com/MahaAswin/QueueLess |
-| Android APK (v1.0.0) | https://github.com/MahaAswin/QueueLess/releases/download/v1.0.0/QueueLess-v1.0.0.apk |
+| Android APK (QueueLess v1.0.1 — Latest) | https://github.com/MahaAswin/QueueLess/releases/download/v1.0.1/QueueLess-v1.0.1.apk |
+| Android APK (QueueLess v1.0.0) | https://github.com/MahaAswin/QueueLess/releases/download/v1.0.0/QueueLess-v1.0.0.apk |
 | Demo Video Walkthrough | https://drive.google.com/file/d/1bjNOt-rSfczNeTilQY80UYcItuRvyOl4/view?usp=sharing |
 
 ---
@@ -361,7 +362,8 @@ VITE_GOOGLE_ANDROID_CLIENT_ID=your_google_android_client_id.apps.googleuserconte
 
 ## Android Releases
 
-### Available Release
+### Available Releases
+- **QueueLess v1.0.1 (Latest):** [Download QueueLess-v1.0.1.apk](https://github.com/MahaAswin/QueueLess/releases/download/v1.0.1/QueueLess-v1.0.1.apk)
 - **QueueLess v1.0.0:** [Download QueueLess-v1.0.0.apk](https://github.com/MahaAswin/QueueLess/releases/download/v1.0.0/QueueLess-v1.0.0.apk)
 
 ### Installation Notes
